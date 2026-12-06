@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { useEffect, useState, type ComponentType } from "react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeApi, field, findField, renderApp, uid } from "../utils";
 
 const s = vi.hoisted(() => ({ impl: (async () => ({})) as (p: string, o?: unknown) => Promise<unknown>, peek: vi.fn(() => undefined) }));
@@ -23,7 +23,6 @@ vi.mock("@/components/DashboardCharts", () => ({
 
 import GoalsPage from "@/app/(app)/goals/page";
 import DashboardPage from "@/app/(app)/dashboard/page";
-import { monthKey } from "@/lib/format";
 
 let api: ReturnType<typeof fakeApi>;
 const use = (routes: Parameters<typeof fakeApi>[0]) => { api = fakeApi({ "/households/me": { household: null }, ...routes }); s.impl = api.impl as typeof s.impl; };
@@ -228,7 +227,8 @@ describe("Goals page", () => {
   });
 });
 
-const month = monthKey(new Date());
+// The dashboard tests pin the clock to November 2026 so they do not depend on today's date.
+const month = "2026-11";
 const dash = (over: Record<string, unknown> = {}) => ({
   income: 100000, spent: 30000, setAside: 10000, taxSetAside: 0, movedToSavings: 0, leftToSpend: 60000,
   monthly: [{ month: month, income: 100000, spent: 30000 }],
@@ -240,6 +240,8 @@ const dash = (over: Record<string, unknown> = {}) => ({
 const useDash = (data: unknown, extra: Parameters<typeof fakeApi>[0] = {}) => use({ [`/dashboard?month=${month}`]: data, [`/transactions?month=${month}`]: [], "/profile": { full_name: "Taha Sheikh" }, "/goals": [], ...extra });
 
 describe("Dashboard page", () => {
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date(2026, 10, 17, 9)); });
+  afterEach(() => { vi.useRealTimers(); });
   it("shows a loading state first", () => {
     useDash(new Promise(() => {}) as never);
     s.impl = (() => new Promise(() => {})) as never;
