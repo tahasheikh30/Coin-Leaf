@@ -798,8 +798,19 @@ html[data-theme="dark"] .status-on::before { background: var(--lime); }
 .limit-state { font-size: 0.85rem; color: var(--muted); }
 .limit-state-warn { color: #8a6500; }
 .limit-state-over { color: var(--tomato-dark); font-weight: 600; }
-.report-nav { align-items: center; flex-wrap: wrap; }
-.report-month { min-width: 9.5em; text-align: center; }
+.report-toolbar { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
+/* One rounded pill holds both arrows and the month, so it reads as a single control */
+.report-nav { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; padding: 4px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); }
+.report-month { min-width: 0; padding: 0 8px; text-align: center; white-space: nowrap; }
+.report-step { width: 40px; height: 40px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--ink); cursor: pointer; }
+.report-step:hover:not(:disabled) { background: var(--sage-100); }
+.report-step:disabled { opacity: 0.4; cursor: not-allowed; }
+/* Compact tomato button the same height as the pill */
+.report-pdf { flex: none; height: 50px; padding: 0 18px; display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; background: var(--tomato); color: #fff; font-weight: 600; cursor: pointer; }
+.report-pdf:hover:not(:disabled) { background: var(--tomato-dark); }
+.report-pdf:disabled { opacity: 0.6; cursor: not-allowed; }
+@media (min-width: 768px) { .report-nav { flex: none; } .report-month { min-width: 9.5em; } }
+@media (max-width: 359px) { .report-pdf { width: 50px; padding: 0; justify-content: center; } .report-pdf-text { display: none; } }
 .report-vs { margin: 6px 0 0; font-size: 0.85rem; color: var(--muted); }
 .report-cat { display: block; font-weight: 600; margin-bottom: 4px; }
 .report-table td:first-child { min-width: 180px; }
