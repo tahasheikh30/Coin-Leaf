@@ -83,18 +83,22 @@ export default function ReportsPage() {
     <>
       <div className="page-head">
         <h1>Reports</h1>
-        <div className="flex-gap report-nav">
-          <button type="button" className="btn btn-ghost btn-small" onClick={() => setMonth(shift(month, -1))} aria-label="Previous month">
-            <ChevronLeft size={16} aria-hidden="true" />
+      </div>
+
+      <div className="report-toolbar">
+        <div className="report-nav">
+          <button type="button" className="report-step" onClick={() => setMonth(shift(month, -1))} aria-label="Previous month">
+            <ChevronLeft size={20} aria-hidden="true" />
           </button>
           <strong className="report-month" aria-live="polite">{longMonth(month)}</strong>
-          <button type="button" className="btn btn-ghost btn-small" onClick={() => setMonth(shift(month, 1))} disabled={month >= thisMonth} aria-label="Next month">
-            <ChevronRight size={16} aria-hidden="true" />
-          </button>
-          <button type="button" className="btn btn-accent btn-small" onClick={pdf} disabled={busy || !report}>
-            <Download size={15} aria-hidden="true" /> {busy ? "Preparing..." : "Download PDF"}
+          <button type="button" className="report-step" onClick={() => setMonth(shift(month, 1))} disabled={month >= thisMonth} aria-label="Next month">
+            <ChevronRight size={20} aria-hidden="true" />
           </button>
         </div>
+        <button type="button" className="report-pdf" onClick={pdf} disabled={busy || !report} aria-label="Download PDF" aria-busy={busy}>
+          <Download size={18} aria-hidden="true" />
+          <span className="report-pdf-text" aria-hidden="true">{busy ? "Preparing..." : "PDF"}</span>
+        </button>
       </div>
 
       {error && <p className="error" role="alert">{error}</p>}
