@@ -105,7 +105,7 @@ export default function TwoFactor() {
           </div>
         </form>
       ) : factorId ? (
-        <div className="flex-gap wrap">
+        <div className="flex-center-gap wrap">
           <span className="status-on">On</span>
           <button className="btn btn-ghost" onClick={turnOff} disabled={busy}>Turn off</button>
         </div>
