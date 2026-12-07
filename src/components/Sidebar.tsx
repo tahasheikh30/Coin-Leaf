@@ -7,7 +7,7 @@ import { clearApiCache } from "@/lib/api";
 import SpaceSwitcher from "@/components/SpaceSwitcher";
 import Bell from "@/components/Bell";
 import Logo from "@/components/Logo";
-import { Bell as BellIcon, ChartNoAxesCombined, Home, Target, Landmark, LayoutList, LogOut, PieChart, Repeat, Settings, Sparkles, Tags, Users, Wallet, Receipt, TrendingDown, HandCoins, Split, FileBarChart } from "lucide-react";
+import { Bell as BellIcon, ChartNoAxesCombined, Coins, Home, Target, Landmark, LayoutList, LogOut, PieChart, Repeat, Settings, Sparkles, Tags, Users, Wallet, Receipt, TrendingDown, HandCoins, Split, FileBarChart } from "lucide-react";
 
 // The full navigation, grouped by what you are doing rather than listed alphabetically.
 const GROUPS = [
@@ -25,6 +25,7 @@ const GROUPS = [
     title: "Wealth",
     links: [
       { href: "/net-worth", label: "Net worth", Icon: Landmark },
+      { href: "/rates", label: "Gold and silver", Icon: Coins },
       { href: "/goals", label: "Goals", Icon: Target },
       { href: "/debts", label: "Debt payoff", Icon: TrendingDown },
       { href: "/zakat", label: "Zakat", Icon: HandCoins },
