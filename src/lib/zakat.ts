@@ -5,6 +5,8 @@ export const ZAKAT_RATE = 0.025;
 export const NISAB_GOLD_GRAMS = 87.48; // 7.5 tola
 export const NISAB_SILVER_GRAMS = 612.36; // 52.5 tola
 
+export const GRAMS_PER_TOLA = 11.6638038; // the tola used in Pakistan
+
 export type NisabBasis = "gold" | "silver";
 
 export type ZakatInput = {
@@ -30,6 +32,9 @@ export const nisabValue = (basis: NisabBasis, pricePerGram: number): number | nu
   if (p === 0) return null;
   return round2((basis === "gold" ? NISAB_GOLD_GRAMS : NISAB_SILVER_GRAMS) * p);
 };
+
+// What silver is worth: weight in tola times the price per gram. Zero until both are known.
+export const silverValue = (tola: number, pricePerGram: number): number => round2(clean(tola) * GRAMS_PER_TOLA * clean(pricePerGram));
 
 export function zakat(input: ZakatInput): ZakatResult {
   const gross = round2(input.assets.reduce((s, a) => s + clean(a), 0));

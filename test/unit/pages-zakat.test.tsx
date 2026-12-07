@@ -74,4 +74,34 @@ describe("Zakat page", () => {
     renderApp(<ZakatPage />);
     expect(await screen.findByText(/guide, not a ruling/)).toBeInTheDocument();
   });
+  it("fills the silver price from today's rate", async () => {
+    use({ "/net-worth": nw(), "/rates": { gramsPerTola: 11.6638038, gold: null, silver: { perTola: 4_700, perGram: 403, source: "xaus+fx", fetchedAt: "2026-12-07T09:00:00.000Z", stale: false } } });
+    renderApp(<ZakatPage />);
+    await waitFor(() => expect(input("Cash and bank").value).toBe("1000000"));
+    await userEvent.setup().selectOptions(screen.getByLabelText("Measure the nisab by"), "silver");
+    await waitFor(() => expect(input("Silver price per gram").value).toBe("403"));
+  });
+  it("counts silver you own towards your wealth", async () => {
+    use({ "/net-worth": nw({ classes: { cash: 1_000_000, stocks: 0, gold: 0, certificates: 0, mutualFunds: 0, other: 0, liabilities: 0 } }), "/rates": { gramsPerTola: 11.6638038, gold: null, silver: { perTola: 4_665, perGram: 400, source: "xaus+fx", fetchedAt: "2026-12-07T09:00:00.000Z", stale: false } } });
+    renderApp(<ZakatPage />);
+    await waitFor(() => expect(input("Cash and bank").value).toBe("1000000"));
+    const user = userEvent.setup();
+    await user.type(input("Silver you own (in tola)"), "10");
+    // 10 tola x 11.6638038 g x 400 = 46,655.2
+    await waitFor(() => expect(screen.getByTestId("zakat-result")).toHaveTextContent(/Includes your silver, worth.*46,655/));
+    expect(screen.getByTestId("zakat-result")).toHaveTextContent(/1,046,655/);
+  });
+  it("asks for the silver price when silver is entered without one", async () => {
+    use({ "/net-worth": nw() });
+    renderApp(<ZakatPage />);
+    await waitFor(() => expect(input("Cash and bank").value).toBe("1000000"));
+    await userEvent.setup().type(input("Silver you own (in tola)"), "5");
+    expect(screen.getByTestId("zakat-result")).toHaveTextContent(/Enter the silver price to value your silver/);
+    expect(input("Silver price per gram").value).toBe("");
+  });
+  it("explains which nisab scholars use", async () => {
+    use({ "/net-worth": nw() });
+    renderApp(<ZakatPage />);
+    expect(await screen.findByText(/Hanafi view/)).toBeInTheDocument();
+  });
 });
