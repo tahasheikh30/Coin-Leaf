@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import PersonalOnly from "@/components/PersonalOnly";
 import { api, peek } from "@/lib/api";
 import { money } from "@/lib/format";
-import { NISAB_GOLD_GRAMS, NISAB_SILVER_GRAMS, zakat, type NisabBasis } from "@/lib/zakat";
-import type { NetWorth } from "@/lib/types";
+import { NISAB_GOLD_GRAMS, NISAB_SILVER_GRAMS, silverValue, zakat, type NisabBasis } from "@/lib/zakat";
+import type { NetWorth, Rates } from "@/lib/types";
 
 const ROWS = [
   { key: "cash", label: "Cash and bank" },
@@ -33,6 +33,7 @@ function ZakatView() {
   const [basis, setBasis] = useState<NisabBasis>("gold");
   const [goldPrice, setGoldPrice] = useState("");
   const [silverPrice, setSilverPrice] = useState("");
+  const [silverTola, setSilverTola] = useState("");
 
   function fill(n: NetWorth) {
     const v = {} as Record<Key, string>;
@@ -51,9 +52,19 @@ function ZakatView() {
       .catch((e) => setError((e as Error).message));
   }, []);
 
+  // Today's silver price fills the silver field. A missing rate is fine: the person can type one.
+  useEffect(() => {
+    api<Rates>("/rates", { quiet: true })
+      .then((r) => {
+        if (r.silver) setSilverPrice((p) => p || String(r.silver!.perGram));
+      })
+      .catch(() => {});
+  }, []);
+
+  const silverWorth = silverValue(Number(silverTola), Number(silverPrice));
   const result = useMemo(
-    () => zakat({ assets: ROWS.map((r) => Number(values[r.key]) || 0), deductions: Number(debts) || 0, basis, pricePerGram: Number(basis === "gold" ? goldPrice : silverPrice) || 0 }),
-    [values, debts, basis, goldPrice, silverPrice]
+    () => zakat({ assets: [...ROWS.map((r) => Number(values[r.key]) || 0), silverWorth], deductions: Number(debts) || 0, basis, pricePerGram: Number(basis === "gold" ? goldPrice : silverPrice) || 0 }),
+    [values, debts, basis, goldPrice, silverPrice, silverWorth]
   );
 
   return (
@@ -76,6 +87,11 @@ function ZakatView() {
               </div>
             ))}
             <div className="field">
+              <label htmlFor="z-silvertola">Silver you own (in tola)</label>
+              <input id="z-silvertola" type="number" min="0" step="any" inputMode="decimal" value={silverTola} onChange={(e) => setSilverTola(e.target.value)} />
+              <p className="muted fs-sm mt-0">Jewellery, coins or bars. It is valued at today&apos;s silver price and counted with your other wealth.</p>
+            </div>
+            <div className="field">
               <label htmlFor="z-debts">Debts to subtract</label>
               <input id="z-debts" type="number" min="0" step="1" value={debts} onChange={(e) => setDebts(e.target.value)} />
             </div>
@@ -90,17 +106,21 @@ function ZakatView() {
                 <option value="silver">Silver ({NISAB_SILVER_GRAMS} g)</option>
               </select>
             </div>
-            {basis === "gold" ? (
+            {basis === "gold" && (
               <div className="field">
                 <label htmlFor="z-goldprice">24k gold price per gram</label>
                 <input id="z-goldprice" type="number" min="0" step="1" value={goldPrice} onChange={(e) => setGoldPrice(e.target.value)} />
               </div>
-            ) : (
+            )}
+            {(basis === "silver" || Number(silverTola) > 0) && (
               <div className="field">
                 <label htmlFor="z-silver">Silver price per gram</label>
                 <input id="z-silver" type="number" min="0" step="0.01" value={silverPrice} onChange={(e) => setSilverPrice(e.target.value)} />
               </div>
             )}
+            <p className="muted fs-sm">
+              Many scholars in Pakistan follow the Hanafi view and measure the nisab by silver ({NISAB_SILVER_GRAMS} g, 52.5 tola), because it is the lower amount and so protects the right of those who receive zakat. Others use gold ({NISAB_GOLD_GRAMS} g, 7.5 tola). Choose the one your scholar follows.
+            </p>
           </div>
 
           <section className="sec">
@@ -122,6 +142,8 @@ function ZakatView() {
               ) : (
                 <p>Your wealth is below the nisab, so no zakat is due.</p>
               ))}
+              {silverWorth > 0 && <p className="muted fs-sm">Includes your silver, worth {money(silverWorth)}.</p>}
+              {Number(silverTola) > 0 && silverWorth === 0 && <p className="muted fs-sm">Enter the silver price to value your silver.</p>}
               {result.due && <p className="muted fs-sm">That is 2.5% of {money(result.net)}.</p>}
             </div>
             <p className="muted fs-sm mt-14">

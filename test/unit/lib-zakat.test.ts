@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NISAB_GOLD_GRAMS, NISAB_SILVER_GRAMS, nisabValue, zakat } from "@/lib/zakat";
+import { NISAB_GOLD_GRAMS, NISAB_SILVER_GRAMS, nisabValue, silverValue, zakat } from "@/lib/zakat";
 
 describe("nisabValue", () => {
   it("is 87.48 g of gold", () => expect(nisabValue("gold", 30000)).toBe(2624400));
@@ -33,4 +33,20 @@ describe("zakat", () => {
   it("ignores negative and invalid amounts", () => expect(zakat({ ...base, assets: [-5, NaN, 3_000_000] }).gross).toBe(3_000_000));
   it("rounds to two decimals", () => expect(zakat({ ...base, assets: [3_000_000.333] }).zakat).toBe(75_000.01));
   it("handles nothing at all", () => expect(zakat({ assets: [], deductions: 0, basis: "gold", pricePerGram: 1 })).toMatchObject({ gross: 0, due: false, zakat: 0 }));
+});
+
+describe("silverValue", () => {
+  it("is tola times grams per tola times the price per gram", () => expect(silverValue(2, 400)).toBe(9331.04));
+  it("is zero until the weight and the price are both known", () => {
+    expect(silverValue(0, 400)).toBe(0);
+    expect(silverValue(2, 0)).toBe(0);
+    expect(silverValue(NaN, 400)).toBe(0);
+    expect(silverValue(-1, 400)).toBe(0);
+  });
+  it("makes 52.5 tola of silver exactly the silver nisab, near enough", () => expect(silverValue(52.5, 300)).toBeCloseTo(nisabValue("silver", 300)!, -1));
+  it("counts silver towards wealth, so it can tip a person over the nisab", () => {
+    const silver = silverValue(100, 400); // 466,552
+    expect(zakat({ assets: [100_000, silver], deductions: 0, basis: "silver", pricePerGram: 400 })).toMatchObject({ due: true });
+    expect(zakat({ assets: [100_000], deductions: 0, basis: "silver", pricePerGram: 400 })).toMatchObject({ due: false });
+  });
 });
