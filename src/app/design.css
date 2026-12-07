@@ -820,3 +820,7 @@ html[data-theme="dark"] .limit-state-warn { color: #e8c35c; }
 html[data-theme="dark"] .limit-state-over { color: #ff9a88; }
 .report-table th.text-right, .report-table td.text-right { text-align: right; }
 .report-key { margin: 0 0 10px; font-size: 0.85rem; color: var(--muted); }
+
+/* Gold and silver rates */
+.rate-card .stat-value { margin: 4px 0 0; }
+.rate-card .report-vs { margin: 4px 0 0; }

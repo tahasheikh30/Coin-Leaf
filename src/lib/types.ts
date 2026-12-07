@@ -284,3 +284,7 @@ export type MonthlyReport = {
   categories: ReportCategory[];
   biggest: { date: string; note: string | null; category: string; amount: number }[];
 };
+
+// Today's international gold and silver prices in rupees (GET /rates).
+export type MetalRate = { perTola: number; perGram: number; source: string; fetchedAt: string; stale: boolean };
+export type Rates = { gramsPerTola: number; gold: (MetalRate & { karat: number }) | null; silver: MetalRate | null };

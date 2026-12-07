@@ -8,6 +8,7 @@ export const LINKS = [
   { href: "/budget", label: "Budget" },
   { href: "/reports", label: "Reports" },
   { href: "/net-worth", label: "Net worth" },
+  { href: "/rates", label: "Gold and silver" },
   { href: "/debts", label: "Debt payoff" },
   { href: "/zakat", label: "Zakat" },
   { href: "/stocks", label: "Stocks" },
