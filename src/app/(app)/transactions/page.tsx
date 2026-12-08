@@ -1,6 +1,7 @@
 "use client";
 
 import Sheet from "@/components/Sheet";
+import BorrowedField from "@/components/BorrowedField";
 import { Camera, Plus } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import AiCategorize from "@/components/AiCategorize";
@@ -38,6 +39,8 @@ export default function TransactionsPage() {
   const [note, setNote] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [sourceId, setSourceId] = useState("");
+  const [borrowed, setBorrowed] = useState(false);
+  const [wasBorrowed, setWasBorrowed] = useState(false);
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [shown, setShown] = useState(PAGE_SIZE);
@@ -53,7 +56,8 @@ export default function TransactionsPage() {
   const [found, setFound] = useState<{ items: Transaction[]; total: number } | null>(null);
   const filtering = isFiltering(filters);
 
-  const canSave = type === "income" && !editingId && !isHousehold;
+  const isBorrowed = type === "income" && borrowed;
+  const canSave = type === "income" && !editingId && !isHousehold && !borrowed;
   // Optionally move part of a new income into savings, split across items if wanted.
   const split = useSavingsSplit(formOpen, canSave);
 
@@ -113,6 +117,8 @@ export default function TransactionsPage() {
     setNote("");
     setCategoryId("");
     setSourceId("");
+    setBorrowed(false);
+    setWasBorrowed(false);
     setDate(today());
     setTags([]);
     setPhoto(NO_PHOTO);
@@ -139,6 +145,8 @@ export default function TransactionsPage() {
     setNote(t.note ?? "");
     setCategoryId(t.category_id ?? "");
     setSourceId(t.income_source_id ?? "");
+    setBorrowed(!!t.borrowed);
+    setWasBorrowed(!!t.borrowed);
     setTags(t.tags ?? []);
     setPhoto(NO_PHOTO);
     setEditingHasPhoto(!!t.receipt_path);
@@ -155,7 +163,9 @@ export default function TransactionsPage() {
       note: note || null,
       tags,
       category_id: type === "expense" && categoryId ? categoryId : null,
-      income_source_id: type === "income" && sourceId ? sourceId : null,
+      income_source_id: type === "income" && sourceId && !borrowed ? sourceId : null,
+      // Only sent when it matters, so ordinary entries look as they always did.
+      ...(isBorrowed || wasBorrowed ? { borrowed: isBorrowed } : {}),
     };
     let moved = 0;
     if (canSave) {
@@ -214,7 +224,8 @@ export default function TransactionsPage() {
   }
 
   const list = filtering ? found?.items ?? [] : items;
-  const income = items.filter((t) => t.type === "income").reduce((a, t) => a + Number(t.amount), 0);
+  const income = items.filter((t) => t.type === "income" && !t.borrowed).reduce((a, t) => a + Number(t.amount), 0);
+  const borrowedTotal = items.filter((t) => t.borrowed).reduce((a, t) => a + Number(t.amount), 0);
   const spent = items.filter((t) => t.type === "expense").reduce((a, t) => a + Number(t.amount), 0);
 
   return (
@@ -272,7 +283,7 @@ export default function TransactionsPage() {
                 ))}
               </select>
             </div>
-          ) : (
+          ) : isBorrowed ? null : (
             <div className="field">
               <label>Source</label>
               <select value={sourceId} onChange={(e) => setSourceId(e.target.value)}>
@@ -285,6 +296,7 @@ export default function TransactionsPage() {
               </select>
             </div>
           )}
+          {type === "income" && <BorrowedField checked={borrowed} onChange={setBorrowed} />}
           <div className="field">
             <label>Note</label>
             <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" />
@@ -311,6 +323,7 @@ export default function TransactionsPage() {
         <div className="card">
           <div className="stat-label">Earned</div>
           <div className="stat-value pos">{money(income)}</div>
+          {borrowedTotal > 0 && <div className="muted fs-sm">Plus {money(borrowedTotal)} borrowed</div>}
         </div>
         <div className="card">
           <div className="stat-label">Spent</div>
@@ -338,7 +351,9 @@ export default function TransactionsPage() {
                 const label =
                   t.type === "expense"
                     ? cats.find((c) => c.id === t.category_id)?.name ?? "Uncategorized"
-                    : sources.find((s) => s.id === t.income_source_id)?.name ?? "Other";
+                    : t.borrowed
+                      ? "Borrowed"
+                      : sources.find((s) => s.id === t.income_source_id)?.name ?? "Other";
                 return (
                   <tr key={t.id}>
                     <td data-label="Date">{t.occurred_on}</td>
@@ -357,7 +372,7 @@ export default function TransactionsPage() {
                       </div>
                     </td>
                     <td data-label="Type">
-                      <span className={`badge ${t.type === "expense" ? "badge-expense" : ""}`}>{t.type}</span>
+                      <span className={`badge ${t.type === "expense" ? "badge-expense" : ""}`}>{t.borrowed ? "borrowed" : t.type}</span>
                     </td>
                     <td data-label="Amount" className={`text-right ${t.type === "income" ? "pos" : "neg"}`}>
                       {t.type === "income" ? "+" : "-"}

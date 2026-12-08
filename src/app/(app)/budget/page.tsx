@@ -85,6 +85,7 @@ export default function BudgetPage() {
         {summary && (
           <span className="muted">
             Based on {summary.basis === "average" ? "your average monthly income" : summary.usingExpected ? "expected monthly income" : "income earned this month"}: {money(summary.base)}
+            {!!summary.borrowed && `. Borrowed ${money(summary.borrowed)} is spendable and left out of the rules`}
           </span>
         )}
       </div>
