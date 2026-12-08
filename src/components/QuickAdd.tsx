@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Sheet from "@/components/Sheet";
+import BorrowedField from "@/components/BorrowedField";
 import TagInput from "@/components/TagInput";
 import ReceiptScan from "@/components/ReceiptScan";
 import { addOrQueue, readLists, saveLists } from "@/lib/offlineQueue";
@@ -50,6 +51,7 @@ function QuickAddSheet() {
   const [date, setDate] = useState(today());
   const [categoryId, setCategoryId] = useState("");
   const [sourceId, setSourceId] = useState("");
+  const [borrowed, setBorrowed] = useState(false);
   const [cats, setCats] = useState<Category[]>([]);
   const [sources, setSources] = useState<IncomeSource[]>([]);
   const [recent, setRecent] = useState<Transaction[]>([]);
@@ -60,7 +62,8 @@ function QuickAddSheet() {
   const [photo, setPhoto] = useState<Blob | null>(null);
 
   // Optionally move part of a new income into savings (personal space only), split across items if wanted.
-  const canSave = type === "income" && !isHousehold;
+  const isBorrowed = type === "income" && borrowed;
+  const canSave = type === "income" && !isHousehold && !borrowed;
   const split = useSavingsSplit(open, canSave);
 
   const openSheet = useCallback(() => {
@@ -116,6 +119,7 @@ function QuickAddSheet() {
     setTags([]);
     setCategoryId("");
     setSourceId("");
+    setBorrowed(false);
     setDate(today());
     setPhoto(null);
     split.reset();
@@ -146,7 +150,8 @@ function QuickAddSheet() {
       occurred_on: date,
       note: note.trim() || null,
       category_id: type === "expense" && categoryId ? categoryId : null,
-      income_source_id: type === "income" && sourceId ? sourceId : null,
+      income_source_id: type === "income" && sourceId && !borrowed ? sourceId : null,
+      ...(isBorrowed ? { borrowed: true } : {}),
       ...(tags.length ? { tags } : {}),
     };
     let moved = 0;
@@ -170,7 +175,7 @@ function QuickAddSheet() {
       const saved = result.saved;
       const names = (saved?.savings ?? []).map((m) => m.asset_name);
       const movedTo = names.length > 2 ? `${names.length} items` : names.join(" and ");
-      toast.success(type === "expense" ? "Expense added" : movedTo ? `Income added. ${money(moved)} moved to ${movedTo}` : "Income added");
+      toast.success(type === "expense" ? "Expense added" : isBorrowed ? "Borrowed money added" : movedTo ? `Income added. ${money(moved)} moved to ${movedTo}` : "Income added");
       if (photo && saved?.id) {
         try {
           await uploadFile(`/transactions/${saved.id}/receipt`, photo);
@@ -229,6 +234,9 @@ function QuickAddSheet() {
           <input className="qa-note" maxLength={200} placeholder={type === "expense" ? "What was it? e.g. Careem" : "Where did it come from?"} value={note} onChange={(e) => onNote(e.target.value)} aria-label="Note" />
           <TagInput value={tags} onChange={setTags} />
 
+          {type === "income" && <BorrowedField checked={borrowed} onChange={setBorrowed} />}
+
+          {!isBorrowed && (
           <div className="qa-block">
             <div className="qa-label">{type === "expense" ? "Category" : "Source"}</div>
             {options.length === 0 ? (
@@ -248,6 +256,7 @@ function QuickAddSheet() {
               </div>
             )}
           </div>
+          )}
 
           <div className="qa-block">
             <div className="qa-label">When</div>

@@ -112,6 +112,7 @@ export default function ReportsPage() {
               <div className="stat-label">Earned</div>
               <div className="stat-value pos">{money(t.income)}</div>
               <p className="report-vs">Last month {money(t.previousIncome)}</p>
+              {!!t.borrowed && <p className="report-vs">Plus {money(t.borrowed)} borrowed</p>}
             </div>
             <div className="card">
               <div className="stat-label">Spent</div>

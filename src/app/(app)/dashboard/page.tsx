@@ -66,8 +66,9 @@ export default function DashboardPage() {
     );
 
   const monthly = data.monthly.map((m) => ({ month: monthLabel(m.month), Income: m.income, Spent: m.spent }));
-  const budgetable = data.income - data.setAside - (data.taxSetAside ?? 0);
-  const hasIncome = data.income > 0;
+  const borrowed = data.borrowed ?? 0;
+  const budgetable = data.income + borrowed - data.setAside - (data.taxSetAside ?? 0);
+  const hasIncome = data.income + borrowed > 0;
   const plan = hasIncome && budgetable > 0 ? budgetable / daysInMonth : null;
   const left = data.leftToSpend;
   const perDay = left > 0 ? left / daysLeft : 0;
@@ -124,6 +125,12 @@ export default function DashboardPage() {
             <dt>Earned</dt>
             <dd>{money(data.income)}</dd>
           </div>
+          {borrowed > 0 && (
+            <div>
+              <dt>Borrowed</dt>
+              <dd>{money(borrowed)}</dd>
+            </div>
+          )}
           <div>
             <dt>Spent</dt>
             <dd>{money(data.spent)}</dd>
@@ -185,7 +192,7 @@ export default function DashboardPage() {
               {data.recent.map((t) => (
                 <li key={t.id}>
                   <span className="ledger-main">
-                    {t.note || (t.type === "income" ? "Income" : "Expense")}
+                    {t.note || (t.borrowed ? "Borrowed money" : t.type === "income" ? "Income" : "Expense")}
                     <span className="ledger-sub">{shortDate(t.occurred_on)}</span>
                   </span>
                   <span className={`ledger-amt ${t.type === "income" ? "pos" : ""}`}>

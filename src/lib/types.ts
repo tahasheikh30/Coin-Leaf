@@ -18,6 +18,7 @@ export type Transaction = {
   recurring_id?: string | null;
   tags?: string[];
   receipt_path?: string | null;
+  borrowed?: boolean;
 };
 
 export type BudgetRuleItem = {
@@ -38,6 +39,7 @@ export type BudgetSummary = {
   spent: number;
   remaining: number;
   movedToSavings?: number;
+  borrowed?: number;
   rules: BudgetRuleItem[];
 };
 
@@ -68,6 +70,7 @@ export type DashboardData = {
   setAside: number;
   taxSetAside?: number;
   leftToSpend: number;
+  borrowed?: number;
   movedToSavings?: number;
   monthly: { month: string; income: number; spent: number }[];
   byCategory: { name: string; color: string; value: number }[];
@@ -280,7 +283,7 @@ export type MonthlyReport = {
   previous: string;
   currency: string;
   partial: boolean;
-  totals: { income: number; spent: number; net: number; savingsRate: number | null; previousIncome: number; previousSpent: number; previousNet: number; spentChange: number; spentChangePct: number | null };
+  totals: { income: number; spent: number; net: number; savingsRate: number | null; previousIncome: number; previousSpent: number; previousNet: number; spentChange: number; spentChangePct: number | null; borrowed?: number };
   categories: ReportCategory[];
   biggest: { date: string; note: string | null; category: string; amount: number }[];
 };
