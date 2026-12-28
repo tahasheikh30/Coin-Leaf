@@ -1,26 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import Meter from "@/components/Meter";
-import { api, peek } from "@/lib/api";
 import { money } from "@/lib/format";
 import { useSpace } from "@/lib/space";
 import type { Goal } from "@/lib/types";
+import { useData } from "@/lib/useData";
 
 // The three goals closest to their target. Goals are personal, so nothing shows inside a household.
 export default function DashboardGoals() {
   const { isHousehold } = useSpace();
-  const [goals, setGoals] = useState<Goal[]>(() => (isHousehold ? [] : peek<Goal[]>("/goals") ?? []));
+  const { data: goals = [] } = useData<Goal[]>(isHousehold ? null : "/goals");
 
-  useEffect(() => {
-    if (isHousehold) return;
-    api<Goal[]>("/goals")
-      .then(setGoals)
-      .catch(() => {});
-  }, [isHousehold]);
-
-  const shown = isHousehold ? [] : goals.filter((g) => !g.done).sort((a, b) => b.percent - a.percent).slice(0, 3);
+  const shown = goals.filter((g) => !g.done).sort((a, b) => b.percent - a.percent).slice(0, 3);
   if (shown.length === 0) return null;
   return (
     <section className="sec">

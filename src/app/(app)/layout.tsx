@@ -10,7 +10,7 @@ import BudgetWatcher from "@/components/BudgetWatcher";
 import ProfileGate from "@/components/ProfileGate";
 import PrefsSync from "@/components/PrefsSync";
 import CommandPalette from "@/components/CommandPalette";
-import QuickAdd from "@/components/QuickAdd";
+import QuickAdd from "@/components/transactions/QuickAdd";
 import { SpaceBoundary, SpaceProvider } from "@/lib/space";
 import { needsSecondStep } from "@/lib/mfa";
 import { createClient } from "@/lib/supabase/server";

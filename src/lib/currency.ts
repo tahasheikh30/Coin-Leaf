@@ -1,6 +1,6 @@
 // The currencies the account can use. Keep in step with CURRENCIES in the backend.
 export const CURRENCIES = ["PKR", "USD", "EUR", "GBP", "AED", "SAR", "INR", "CAD", "AUD"] as const;
-export type Currency = (typeof CURRENCIES)[number];
+type Currency = (typeof CURRENCIES)[number];
 
 let current = "PKR";
 

@@ -30,8 +30,8 @@ vi.mock("@/lib/useUserId", () => ({ useUserId: () => "u1" }));
 
 import BudgetWatcher from "@/components/BudgetWatcher";
 import CategoryLimits from "@/components/CategoryLimits";
-import QuickAdd from "@/components/QuickAdd";
-import ReceiptScan from "@/components/ReceiptScan";
+import QuickAddSheet from "@/components/transactions/QuickAddSheet";
+import ReceiptScan from "@/components/transactions/ReceiptScan";
 import NotificationsPage from "@/app/(app)/notifications/page";
 import ReportsPage from "@/app/(app)/reports/page";
 import { SPENDING_EVENT } from "@/lib/spending";
@@ -123,7 +123,7 @@ describe("Quick add with a scanned receipt", () => {
     })
   );
   const open = async () => {
-    renderApp(<QuickAdd />);
+    renderApp(<QuickAddSheet />);
     await userEvent.click(screen.getByRole("button", { name: "Add a transaction" }));
     await screen.findByRole("button", { name: /Scan a receipt/ });
   };

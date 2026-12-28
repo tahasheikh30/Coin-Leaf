@@ -1,153 +1,78 @@
 "use client";
 
-import Sheet from "@/components/Sheet";
-import { Plus } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { useToast } from "@/components/Toast";
-import { api, peek } from "@/lib/api";
+import { AddButton, EditorSheet, Field, RowActions, Stat } from "@/components/form";
+import { api } from "@/lib/api";
 import { money, today } from "@/lib/format";
 import type { DividendsData } from "@/lib/types";
+import { useAction } from "@/lib/useAction";
+import { useData } from "@/lib/useData";
+import { textOf, useEditor } from "@/lib/useEditor";
+
+type Dividend = DividendsData["items"][number];
 
 export default function DividendsPanel() {
-  const toast = useToast();
-  const [data, setData] = useState<DividendsData | null>(() => peek<DividendsData>("/dividends") ?? null);
-  const [error, setError] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [symbol, setSymbol] = useState("");
-  const [shares, setShares] = useState("");
-  const [perShare, setPerShare] = useState("");
-  const [exDate, setExDate] = useState(today());
-  const [payDate, setPayDate] = useState("");
-  const [taxPct, setTaxPct] = useState("15");
-
-  const load = useCallback(async () => {
-    try {
-      setData(await api<DividendsData>("/dividends"));
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, []);
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  function reset() {
-    setFormOpen(false);
-    setEditingId(null);
-    setSymbol("");
-    setShares("");
-    setPerShare("");
-    setPayDate("");
-    setTaxPct("15");
-    setExDate(today());
-  }
-
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    try {
-      await api(editingId ? `/dividends/${editingId}` : "/dividends", {
-        method: editingId ? "PATCH" : "POST",
-        body: { symbol, ex_date: exDate, pay_date: payDate || null, per_share: Number(perShare), shares: Number(shares), tax_pct: Number(taxPct) },
-      });
-      toast.success(editingId ? "Dividend updated" : "Dividend added");
-      reset();
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  }
-
-  async function receive(id: string) {
-    try {
-      await api(`/dividends/${id}/receive`, { method: "POST", body: { add_to_income: true } });
-      toast.success("Marked as received and added to this month's income");
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  }
-
-  async function remove(id: string) {
-    try {
-      await api(`/dividends/${id}`, { method: "DELETE" });
-      toast.success("Dividend deleted");
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  }
-
+  const { data, error, reload } = useData<DividendsData>("/dividends");
+  const { run } = useAction(reload);
+  const form = useEditor(() => ({ symbol: "", shares: "", perShare: "", exDate: today(), payDate: "", taxPct: "15" }));
   const s = data?.summary;
+
+  const startEdit = (d: Dividend) => form.edit(d.id, { symbol: d.symbol, shares: String(d.shares), perShare: String(d.per_share), exDate: d.ex_date, payDate: textOf(d.pay_date), taxPct: String(d.tax_pct) });
+
+  async function save() {
+    const { id, values: v } = form;
+    const body = { symbol: v.symbol, ex_date: v.exDate, pay_date: v.payDate || null, per_share: Number(v.perShare), shares: Number(v.shares), tax_pct: Number(v.taxPct) };
+    const saved = await run(() => api(id ? `/dividends/${id}` : "/dividends", { method: id ? "PATCH" : "POST", body }), id ? "Dividend updated" : "Dividend added");
+    if (saved) form.close();
+  }
+
+  const receive = (d: Dividend) => run(() => api(`/dividends/${d.id}/receive`, { method: "POST", body: { add_to_income: true } }), "Marked as received and added to this month's income");
+  const remove = (d: Dividend) => run(() => api(`/dividends/${d.id}`, { method: "DELETE" }), "Dividend deleted");
+
   return (
     <>
       <div className="page-head">
         <h2 className="panel-title">Dividends</h2>
-        <button className="btn btn-accent" onClick={() => { reset(); setFormOpen(true); }}>
-          <Plus size={16} aria-hidden="true" /> Add
-        </button>
+        <AddButton onClick={() => form.add()} />
       </div>
 
       {s && (
         <div className="grid grid-4 mb-16">
-          <div className="card">
-            <div className="stat-label">Received this financial year</div>
-            <div className="stat-value pos">{money(s.receivedThisFinancialYear)}</div>
-          </div>
-          <div className="card">
-            <div className="stat-label">Last 12 months</div>
-            <div className="stat-value">{money(s.receivedLast12Months)}</div>
-          </div>
-          <div className="card">
-            <div className="stat-label">Expected ({s.expectedCount})</div>
-            <div className="stat-value">{money(s.expectedNet)}</div>
-          </div>
-          <div className="card">
-            <div className="stat-label">Yield on cost</div>
-            <div className="stat-value">{s.yieldOnCost != null ? `${s.yieldOnCost}%` : "-"}</div>
-          </div>
+          <Stat label="Received this financial year" tone="pos">{money(s.receivedThisFinancialYear)}</Stat>
+          <Stat label="Last 12 months">{money(s.receivedLast12Months)}</Stat>
+          <Stat label={`Expected (${s.expectedCount})`}>{money(s.expectedNet)}</Stat>
+          <Stat label="Yield on cost">{s.yieldOnCost != null ? `${s.yieldOnCost}%` : "-"}</Stat>
         </div>
       )}
 
-      <Sheet open={formOpen} onClose={reset} title={editingId ? "Edit dividend" : "Add a dividend"}>
-<form className="sheet-form" onSubmit={save}>
-        {error && <div className="error">{error}</div>}
-        <div className="row">
-          <div className="field">
-            <label>Symbol</label>
-            <input required value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="e.g. OGDC" />
-          </div>
-          <div className="field">
-            <label>Shares held</label>
-            <input type="number" required min="0.0001" step="any" value={shares} onChange={(e) => setShares(e.target.value)} />
-          </div>
-          <div className="field">
-            <label>Dividend per share</label>
-            <input type="number" required min="0.0001" step="any" value={perShare} onChange={(e) => setPerShare(e.target.value)} />
-          </div>
-          <div className="field">
-            <label>Ex-dividend date</label>
-            <input type="date" required value={exDate} onChange={(e) => setExDate(e.target.value)} />
-          </div>
-          <div className="field">
-            <label>Payment date</label>
-            <input type="date" value={payDate} min={exDate} onChange={(e) => setPayDate(e.target.value)} />
-          </div>
-          <div className="field">
-            <label>Tax withheld %</label>
-            <input type="number" required min="0" max="100" step="0.1" value={taxPct} onChange={(e) => setTaxPct(e.target.value)} />
-          </div>
-          <button className="btn btn-primary">{editingId ? "Save" : "Add"}</button>
-          {editingId && (
-            <button type="button" className="btn btn-ghost" onClick={reset}>
-              Cancel
-            </button>
-          )}
-        </div>
-        <p className="muted fs-sm mt-14">Enter dividends when a company announces them. The default tax rate is 15 percent, which you can change per dividend. When the money arrives, mark it received and it is added to your income.</p>
-      </form>
-</Sheet>
+      <EditorSheet
+        open={form.open}
+        editing={!!form.id}
+        title={form.id ? "Edit dividend" : "Add a dividend"}
+        submit="Add"
+        onSubmit={save}
+        onClose={form.close}
+        error={error}
+        after={<p className="muted fs-sm mt-14">Enter dividends when a company announces them. The default tax rate is 15 percent, which you can change per dividend. When the money arrives, mark it received and it is added to your income.</p>}
+      >
+        <Field label="Symbol">
+          <input required {...form.bind("symbol")} placeholder="e.g. OGDC" />
+        </Field>
+        <Field label="Shares held">
+          <input type="number" required min="0.0001" step="any" {...form.bind("shares")} />
+        </Field>
+        <Field label="Dividend per share">
+          <input type="number" required min="0.0001" step="any" {...form.bind("perShare")} />
+        </Field>
+        <Field label="Ex-dividend date">
+          <input type="date" required {...form.bind("exDate")} />
+        </Field>
+        <Field label="Payment date">
+          <input type="date" min={form.values.exDate} {...form.bind("payDate")} />
+        </Field>
+        <Field label="Tax withheld %">
+          <input type="number" required min="0" max="100" step="0.1" {...form.bind("taxPct")} />
+        </Field>
+      </EditorSheet>
 
       <div className="card table-wrap">
         {!data ? (
@@ -185,33 +110,17 @@ export default function DividendsPanel() {
                   </td>
                   <td data-label="Gross" className="text-right">{money(d.gross)}</td>
                   <td data-label="Net after tax" className="text-right pos">{money(d.net)}</td>
-                  <td className="text-right nowrap cell-actions">
-                    {d.status === "expected" && (
-                      <>
-                        <button className="btn btn-primary btn-small" onClick={() => receive(d.id)}>
+                  <RowActions
+                    first={
+                      d.status === "expected" && (
+                        <button className="btn btn-primary btn-small" onClick={() => receive(d)}>
                           Mark received
                         </button>
-                        <button
-                          className="btn btn-ghost btn-small"
-                          onClick={() => {
-                            setEditingId(d.id);
-    setFormOpen(true);
-                            setSymbol(d.symbol);
-                            setShares(String(d.shares));
-                            setPerShare(String(d.per_share));
-                            setExDate(d.ex_date);
-                            setPayDate(d.pay_date ?? "");
-                            setTaxPct(String(d.tax_pct));
-                          }}
-                        >
-                          Edit
-                        </button>
-                      </>
-                    )}
-                    <button className="btn btn-danger" onClick={() => remove(d.id)}>
-                      Delete
-                    </button>
-                  </td>
+                      )
+                    }
+                    onEdit={d.status === "expected" ? () => startEdit(d) : undefined}
+                    onDelete={() => remove(d)}
+                  />
                 </tr>
               ))}
             </tbody>

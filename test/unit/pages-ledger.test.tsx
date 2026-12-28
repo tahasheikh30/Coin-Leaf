@@ -7,7 +7,7 @@ const s = vi.hoisted(() => ({ impl: (async () => ({})) as (p: string, o?: unknow
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/transactions" }));
 vi.mock("@/lib/api", () => ({ api: (p: string, o?: unknown) => s.impl(p, o), peek: s.peek, setApiSpace: vi.fn(), clearApiCache: vi.fn(), requestsWaiting: () => 0, API_URL: "http://api.test" }));
 
-import AiCategorize from "@/components/AiCategorize";
+import AiCategorize from "@/components/transactions/AiCategorize";
 import CategoriesPage from "@/app/(app)/categories/page";
 import IncomePage from "@/app/(app)/income/page";
 import TransactionsPage from "@/app/(app)/transactions/page";

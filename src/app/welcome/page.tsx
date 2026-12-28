@@ -164,7 +164,7 @@ export default function WelcomePage() {
             <p className="muted mt-0">Add your main income. It powers your budget and what is left to spend.</p>
             <div className="field">
               <label htmlFor="ob-source">Income name</label>
-              <input id="ob-source" placeholder="Salary" value={sourceName} maxLength={80} onChange={(e) => setSourceName(e.target.value)} />
+              <input id="ob-source" placeholder="Salary" value={sourceName} maxLength={60} onChange={(e) => setSourceName(e.target.value)} />
             </div>
             <div className="field">
               <label htmlFor="ob-kind">Type</label>
@@ -192,7 +192,7 @@ export default function WelcomePage() {
             <p className="muted mt-0">Pick one goal to start. You can add more on the Goals page.</p>
             <div className="field">
               <label htmlFor="ob-goal">Goal</label>
-              <input id="ob-goal" placeholder="Emergency fund" value={goalName} maxLength={80} onChange={(e) => setGoalName(e.target.value)} />
+              <input id="ob-goal" placeholder="Emergency fund" value={goalName} maxLength={60} onChange={(e) => setGoalName(e.target.value)} />
             </div>
             <div className="field">
               <label htmlFor="ob-target">Target amount ({currencySymbol(currency)})</label>

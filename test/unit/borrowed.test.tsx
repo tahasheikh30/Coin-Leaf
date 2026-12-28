@@ -9,7 +9,7 @@ vi.mock("@/lib/api", () => ({ api: (p: string, o?: unknown) => h.impl(p, o), pee
 vi.mock("@/lib/useUserId", () => ({ useUserId: () => "u1" }));
 vi.mock("@/lib/offlineQueue", () => ({ addOrQueue: h.add, readLists: () => null, saveLists: vi.fn() }));
 
-import QuickAdd from "@/components/QuickAdd";
+import QuickAddSheet from "@/components/transactions/QuickAddSheet";
 
 beforeEach(() => {
   h.add.mockClear();
@@ -18,7 +18,7 @@ beforeEach(() => {
 
 async function openIncome() {
   const user = userEvent.setup();
-  renderApp(<QuickAdd />);
+  renderApp(<QuickAddSheet />);
   await user.click(await screen.findByRole("button", { name: "Add a transaction" }));
   await user.click(screen.getByRole("button", { name: "Earned" }));
   await user.type(screen.getByLabelText("Amount"), "5000");

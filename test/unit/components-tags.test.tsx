@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
-import TagInput from "@/components/TagInput";
+import TagInput from "@/components/transactions/TagInput";
 
 function Harness({ start = [], suggestions = [] as string[] }: { start?: string[]; suggestions?: string[] }) {
   const [v, set] = useState(start);

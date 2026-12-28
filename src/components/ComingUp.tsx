@@ -1,19 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { api, peek } from "@/lib/api";
 import { money, shortDate } from "@/lib/format";
 import type { Forecast } from "@/lib/types";
-
-const PATH = "/forecast?days=30";
+import { useData } from "@/lib/useData";
 
 // The next few bills and paydays on the dashboard.
 export default function ComingUp() {
-  const [data, setData] = useState<Forecast | null>(() => peek<Forecast>(PATH) ?? null);
-  useEffect(() => {
-    api<Forecast>(PATH).then(setData).catch(() => {});
-  }, []);
+  const { data } = useData<Forecast>("/forecast?days=30");
   const items = data?.items ?? [];
   return (
     <section className="sec">

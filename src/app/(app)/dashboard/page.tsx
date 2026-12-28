@@ -2,19 +2,22 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import Breakdown from "@/components/Breakdown";
+import { useMemo, useState } from "react";
+import Breakdown, { topRows } from "@/components/Breakdown";
 import ComingUp from "@/components/ComingUp";
 import DashboardGoals from "@/components/DashboardGoals";
-import MonthCoin from "@/components/MonthCoin";
+import DayStrip from "@/components/DayStrip";
 import MoveMoney from "@/components/MoveMoney";
-import { api, peek } from "@/lib/api";
 import { money, monthKey, monthLabel, shortDate } from "@/lib/format";
 import { useSpace } from "@/lib/space";
 import type { DashboardData, Profile, Transaction } from "@/lib/types";
+import { useData } from "@/lib/useData";
+
+const NONE: Transaction[] = [];
 
 const chartFallback = () => <div className="skeleton skeleton-chart" aria-hidden="true" />;
 const MonthlyChart = dynamic(() => import("@/components/DashboardCharts").then((m) => m.MonthlyChart), { ssr: false, loading: chartFallback });
+const CategoryChart = dynamic(() => import("@/components/DashboardCharts").then((m) => m.CategoryChart), { ssr: false, loading: chartFallback });
 
 function greeting(name: string | null) {
   const h = new Date().getHours();
@@ -24,24 +27,11 @@ function greeting(name: string | null) {
 
 export default function DashboardPage() {
   const month = monthKey(new Date());
-  const path = `/dashboard?month=${month}`;
-  const txPath = `/transactions?month=${month}`;
-  // Show the last answer straight away if there is one, then refresh it in the background.
-  const [data, setData] = useState<DashboardData | null>(() => peek<DashboardData>(path) ?? null);
-  const [txs, setTxs] = useState<Transaction[]>(() => peek<Transaction[]>(txPath) ?? []);
-  const [profile, setProfile] = useState<Profile | null>(() => peek<Profile>("/profile") ?? null);
-  const [error, setError] = useState("");
+  const { data, error, reload } = useData<DashboardData>(`/dashboard?month=${month}`);
+  const { data: txs = NONE } = useData<Transaction[]>(`/transactions?month=${month}`);
+  const { data: profile } = useData<Profile>("/profile");
   const { isHousehold } = useSpace();
   const [moving, setMoving] = useState(false);
-
-  const refresh = useCallback(() => {
-    api<DashboardData>(path).then(setData).catch((e) => setError(e.message));
-    api<Transaction[]>(txPath).then(setTxs).catch(() => {});
-    api<Profile>("/profile").then(setProfile).catch(() => {});
-  }, [path, txPath]);
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
 
   const now = new Date();
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
@@ -71,6 +61,7 @@ export default function DashboardPage() {
   const budgetable = data.income + borrowed - data.setAside - (data.taxSetAside ?? 0);
   const hasIncome = data.income + borrowed > 0;
   const plan = hasIncome && budgetable > 0 ? budgetable / daysInMonth : null;
+  const categories = topRows(data.byCategory);
   const left = data.leftToSpend;
   const perDay = left > 0 ? left / daysLeft : 0;
 
@@ -82,39 +73,43 @@ export default function DashboardPage() {
       </div>
 
       <section className="hero-plate hero-month" aria-label="This month">
-        <div className="hero-top">
-          <div>
-            {hasIncome ? (
+        {hasIncome ? (
+          <>
+            <p className="hero-kicker">{left >= 0 ? "Left to spend this month" : "Over this month's income by"}</p>
+            <p className={`hero-figure ${left < 0 ? "over" : ""}`}>{money(Math.abs(left))}</p>
+            <p className="hero-line">
+              {left > 0
+                ? `That is about ${money(perDay)} a day for the ${daysLeft} day${daysLeft === 1 ? "" : "s"} left.`
+                : left === 0
+                  ? "Every rupee of this month's income is spoken for."
+                  : "Spending is ahead of what came in. Pause the extras until more arrives."}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="hero-kicker">Spent so far this month</p>
+            <p className="hero-figure">{money(data.spent)}</p>
+            <p className="hero-line">
+              No income recorded yet. <Link href="/transactions">Add what you earned</Link> to see what is left to spend.
+            </p>
+          </>
+        )}
+        {!isHousehold && (
+          <button type="button" className="hero-link" onClick={() => setMoving(true)}>
+            Move money to savings
+          </button>
+        )}
+
+        <div className="hero-strip">
+          <DayStrip daysInMonth={daysInMonth} today={todayN} spendByDay={spendByDay} plan={plan} />
+          <p className="hero-legend">
+            {plan !== null && (
               <>
-                <p className="hero-kicker">{left >= 0 ? "Left to spend this month" : "Over this month's income by"}</p>
-                <p className={`hero-figure ${left < 0 ? "over" : ""}`}>{money(Math.abs(left))}</p>
-                <p className="hero-line">
-                  {left > 0
-                    ? `That is about ${money(perDay)} a day for the ${daysLeft} day${daysLeft === 1 ? "" : "s"} left.`
-                    : left === 0
-                      ? "Every rupee of this month's income is spoken for."
-                      : "Spending is ahead of what came in. Pause the extras until more arrives."}
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="hero-kicker">Spent so far this month</p>
-                <p className="hero-figure">{money(data.spent)}</p>
-                <p className="hero-line">
-                  No income recorded yet. <Link href="/transactions">Add what you earned</Link> to see what is left to spend.
-                </p>
+                <span className="lg lg-ok" /> within plan <span className="lg lg-over" /> over plan
               </>
             )}
-            {!isHousehold && (
-              <button type="button" className="hero-link" onClick={() => setMoving(true)}>
-                Move money to savings
-              </button>
-            )}
-          </div>
-          <figure className="hero-coin">
-            <MonthCoin date={now} today={todayN} spendByDay={spendByDay} plan={plan} />
-            <figcaption>{plan != null ? `Each leaf is a day. The dashed ring is ${money(plan)}, what a day can take.` : "Each leaf is a day, as long as what you spent."}</figcaption>
-          </figure>
+            <span>{plan !== null ? `Dashed line is ${money(plan)} a day.` : "One bar for each day's spending."}</span>
+          </p>
         </div>
 
         <dl className="hero-stats">
@@ -151,7 +146,7 @@ export default function DashboardPage() {
         </dl>
       </section>
 
-      <MoveMoney open={moving} onClose={() => setMoving(false)} onDone={refresh} />
+      <MoveMoney open={moving} onClose={() => setMoving(false)} onDone={reload} />
       <DashboardGoals />
 
       <div className="split">
@@ -167,7 +162,12 @@ export default function DashboardPage() {
           {data.byCategory.length === 0 ? (
             <p className="empty">Nothing spent yet this month. Press the plus button when you do.</p>
           ) : (
-            <Breakdown data={data.byCategory} />
+            <div className="where">
+              <div className="chart-box chart-box-pie">
+                <CategoryChart data={categories} />
+              </div>
+              <Breakdown rows={categories} />
+            </div>
           )}
         </section>
       </div>

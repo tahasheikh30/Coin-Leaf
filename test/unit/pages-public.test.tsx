@@ -17,7 +17,7 @@ import Terms, { metadata as termsMeta } from "@/app/terms/page";
 import Loading from "@/app/(app)/loading";
 import Template from "@/app/(app)/template";
 import TreeLoader from "@/components/TreeLoader";
-import Breakdown from "@/components/Breakdown";
+import Breakdown, { topRows } from "@/components/Breakdown";
 import { IncomeSwingChart, MonthlyChart, TrendChart } from "@/components/DashboardCharts";
 
 describe("Landing page", () => {
@@ -106,7 +106,7 @@ describe("Dashboard charts", () => {
     expect(container.querySelector(".recharts-yAxis")).not.toBeNull();
   });
   it("Breakdown lists the biggest first with its share", () => {
-    const { container } = render(<Breakdown data={[{ name: "Food", color: "#111", value: 30 }, { name: "Rent", color: "#222", value: 70 }]} />);
+    const { container } = render(<Breakdown rows={topRows([{ name: "Food", color: "#111", value: 30 }, { name: "Rent", color: "#222", value: 70 }])} />);
     expect([...container.querySelectorAll("li")].map((l) => l.textContent?.replace(/\s/g, ""))).toEqual(["Rent70%Rs70", "Food30%Rs30"]);
   });
   it("TrendChart draws an area", () => {

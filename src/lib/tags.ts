@@ -1,6 +1,6 @@
 // Same rules as the server: lower case, single spaces, up to 24 letters, numbers, spaces, - or _.
 export const MAX_TAGS = 8;
-export const MAX_TAG_LENGTH = 24;
+const MAX_TAG_LENGTH = 24;
 
 export const normalizeTag = (t: string) => t.trim().toLowerCase().replace(/\s+/g, " ");
 export const isValidTag = (t: string) => t.length >= 1 && t.length <= MAX_TAG_LENGTH && /^[\p{L}\p{N} _-]+$/u.test(t);

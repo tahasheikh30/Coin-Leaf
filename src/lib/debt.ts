@@ -3,7 +3,7 @@
 export type Debt = { id: string; name: string; balance: number; rate: number; minPayment: number };
 export type Strategy = "avalanche" | "snowball";
 
-export type DebtResult = { id: string; name: string; paidOffMonth: number | null; interest: number };
+type DebtResult = { id: string; name: string; paidOffMonth: number | null; interest: number };
 export type Plan = {
   strategy: Strategy | "minimums";
   months: number; // months until every debt is gone (the cap when never paid off)

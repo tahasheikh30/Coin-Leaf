@@ -3,8 +3,8 @@ import { API_URL, api } from "@/lib/api";
 // The "left to spend" widget: a read-only token the person can turn off at any time. The token is kept on
 // this device so the widget link can be shown again and the Windows widget can refresh itself.
 export const TOKEN_KEY = "coinleaf.widgetToken";
-export const WIDGET_CACHE = "coinleaf-widget";
-export const WIDGET_CONFIG = "/__widget-config";
+const WIDGET_CACHE = "coinleaf-widget";
+const WIDGET_CONFIG = "/__widget-config";
 
 export type Glance = { month: string; currency: string; leftToSpend: number; spent: number; income: number; updated_at: string };
 

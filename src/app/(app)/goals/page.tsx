@@ -1,16 +1,20 @@
 "use client";
 
-import Sheet from "@/components/Sheet";
-import { Plus } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { AddButton, EditorSheet, Field } from "@/components/form";
 import Meter from "@/components/Meter";
 import MoveMoney from "@/components/MoveMoney";
 import PersonalOnly from "@/components/PersonalOnly";
-import { useToast } from "@/components/Toast";
-import { api, peek } from "@/lib/api";
+import { api } from "@/lib/api";
 import { longDate, money } from "@/lib/format";
 import { isSavingsKind, SAVINGS_KINDS, shortKind, type SavingsKind } from "@/lib/savings";
 import type { Asset, Goal } from "@/lib/types";
+import { useAction } from "@/lib/useAction";
+import { useData } from "@/lib/useData";
+import { textOf, useEditor } from "@/lib/useEditor";
+
+const NEW = "new"; // instead of an item's id: make a new savings item for the goal
+const blank = () => ({ name: "", target: "", date: "", where: NEW, kind: "cash" as SavingsKind });
 
 function timeLeft(g: Goal) {
   if (g.days_left === null) return "";
@@ -29,111 +33,49 @@ export default function GoalsPage() {
 }
 
 function GoalsView() {
-  const toast = useToast();
-  const [goals, setGoals] = useState<Goal[]>(() => peek<Goal[]>("/goals") ?? []);
-  const [loaded, setLoaded] = useState(() => peek<Goal[]>("/goals") !== undefined);
-  const [error, setError] = useState("");
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [moveFor, setMoveFor] = useState<{ id: string; direction: "in" | "out" } | null>(null);
-  const [moveShown, setMoveShown] = useState(false);
-
-  const [name, setName] = useState("");
-  const [target, setTarget] = useState("");
-  const [date, setDate] = useState("");
-  const [where, setWhere] = useState("new"); // an item id, or "new"
-  const [newKind, setNewKind] = useState<SavingsKind>("cash");
+  const { data: goals = [], error, loaded, reload } = useData<Goal[]>("/goals");
+  const { run } = useAction(reload);
+  const form = useEditor(blank);
+  const { where } = form.values;
   const [assets, setAssets] = useState<Asset[]>([]);
-
-  const load = useCallback(async () => {
-    try {
-      setGoals(await api<Goal[]>("/goals"));
-      setError("");
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setLoaded(true);
-    }
-  }, []);
-  useEffect(() => {
-    load();
-  }, [load]);
+  const [move, setMove] = useState<{ id: string; direction: "in" | "out" } | null>(null);
+  const [moving, setMoving] = useState(false);
 
   // Items that could become a goal: savings items that are not one already.
+  const adding = form.open && !form.id;
   useEffect(() => {
-    if (!formOpen || editingId) return;
+    if (!adding) return;
     api<Asset[]>("/assets")
       .then(setAssets)
       .catch(() => setAssets([]));
-  }, [formOpen, editingId]);
+  }, [adding]);
   const free = assets.filter((a) => isSavingsKind(a.kind) && !goals.some((g) => g.id === a.id));
 
-  function reset() {
-    setFormOpen(false);
-    setEditingId(null);
-    setName("");
-    setTarget("");
-    setDate("");
-    setWhere("new");
-    setNewKind("cash");
+  const startEdit = (g: Goal) => form.edit(g.id, { ...blank(), name: g.name, target: String(g.target_amount), date: textOf(g.target_date) });
+
+  function startMove(g: Goal, direction: "in" | "out") {
+    setMove({ id: g.id, direction });
+    setMoving(true);
   }
 
-  function startEdit(g: Goal) {
-    setEditingId(g.id);
-    setName(g.name);
-    setTarget(String(g.target_amount));
-    setDate(g.target_date ?? "");
-    setFormOpen(true);
+  async function save() {
+    const { id, values: v } = form;
+    const name = v.name.trim();
+    const goal = { target_amount: Number(v.target), target_date: v.date || null };
+    const saved = id
+      ? await run(() => api(`/goals/${id}`, { method: "PATCH", body: { name, ...goal } }), "Goal updated")
+      : await run(() => api("/goals", { method: "POST", body: { ...goal, ...(where === NEW ? { new_item: { kind: v.kind, name } } : { asset_id: where }) } }), "Goal created. Move part of an income to it from the plus button.");
+    if (saved) form.close();
   }
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    try {
-      if (editingId) {
-        await api(`/goals/${editingId}`, { method: "PATCH", body: { name: name.trim(), target_amount: Number(target), target_date: date || null } });
-        toast.success("Goal updated");
-      } else {
-        await api("/goals", {
-          method: "POST",
-          body: {
-            target_amount: Number(target),
-            target_date: date || null,
-            ...(where === "new" ? { new_item: { kind: newKind, name: name.trim() } } : { asset_id: where }),
-          },
-        });
-        toast.success("Goal created. Move part of an income to it from the plus button.");
-      }
-      reset();
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  }
+  const setDone = (g: Goal, done: boolean) => run(() => api(`/goals/${g.id}`, { method: "PATCH", body: { done } }), done ? "Marked as done" : "Goal reopened");
 
-  async function setDone(g: Goal, done: boolean) {
-    try {
-      await api(`/goals/${g.id}`, { method: "PATCH", body: { done } });
-      toast.success(done ? "Marked as done" : "Goal reopened");
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  }
-
-  async function remove(g: Goal) {
-    if (!confirm(`Remove the goal "${g.name}"? The savings item and its balance stay in your net worth.`)) return;
-    try {
-      await api(`/goals/${g.id}`, { method: "DELETE" });
-      toast.success("Goal removed");
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
+  function remove(g: Goal) {
+    if (confirm(`Remove the goal "${g.name}"? The savings item and its balance stay in your net worth.`)) void run(() => api(`/goals/${g.id}`, { method: "DELETE" }), "Goal removed");
   }
 
   const active = goals.filter((g) => !g.done);
   const finished = goals.filter((g) => g.done);
-  const useExisting = !editingId && where !== "new";
 
   const card = (g: Goal) => (
     <div className="card goal-card" key={g.id}>
@@ -157,12 +99,12 @@ function GoalsView() {
       {g.monthly_needed !== null && !g.done && <p className="goal-hint fs-sm">Put aside about {money(g.monthly_needed)} a month to get there on time.</p>}
       <div className="goal-actions">
         {!g.done && (
-          <button className="btn btn-accent btn-small" onClick={() => { setMoveFor({ id: g.id, direction: "in" }); setMoveShown(true); }}>
+          <button className="btn btn-accent btn-small" onClick={() => startMove(g, "in")}>
             Add money
           </button>
         )}
         {g.saved > 0 && (
-          <button className="btn btn-ghost btn-small" onClick={() => { setMoveFor({ id: g.id, direction: "out" }); setMoveShown(true); }}>
+          <button className="btn btn-ghost btn-small" onClick={() => startMove(g, "out")}>
             Take out
           </button>
         )}
@@ -183,60 +125,46 @@ function GoalsView() {
     <>
       <div className="page-head">
         <h1>Goals</h1>
-        <button className="btn btn-accent" onClick={() => { reset(); setFormOpen(true); }}>
-          <Plus size={16} aria-hidden="true" /> New goal
-        </button>
+        <AddButton onClick={() => form.add()}>New goal</AddButton>
       </div>
       {error && <div className="error">{error}</div>}
 
-      <Sheet open={formOpen} onClose={reset} title={editingId ? "Edit goal" : "New goal"}>
-        <form className="sheet-form" onSubmit={save}>
-          <div className="row">
-            <div className="field">
-              <label>What are you saving for?</label>
-              <input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. New laptop" disabled={useExisting} />
-            </div>
-            <div className="field">
-              <label>Target amount</label>
-              <input type="number" inputMode="decimal" required min="1" step="any" value={target} onChange={(e) => setTarget(e.target.value)} />
-            </div>
-            <div className="field">
-              <label>Target date (optional)</label>
-              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-            </div>
-            {!editingId && (
-              <>
-                <div className="field field-wide">
-                  <label>Where is the money kept?</label>
-                  <select value={where} onChange={(e) => setWhere(e.target.value)}>
-                    <option value="new">A new savings item for this goal</option>
-                    {free.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name} ({shortKind(a.kind)}), {money(Number(a.amount ?? 0))} saved
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                {where === "new" && (
-                  <div className="field field-wide">
-                    <label>Type of item</label>
-                    <select value={newKind} onChange={(e) => setNewKind(e.target.value as SavingsKind)}>
-                      {SAVINGS_KINDS.map((k) => (
-                        <option key={k.value} value={k.value}>
-                          {k.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                )}
-              </>
-            )}
-            <button className="btn btn-accent">{editingId ? "Save" : "Create goal"}</button>
-          </div>
-        </form>
-      </Sheet>
+      <EditorSheet open={form.open} editing={!!form.id} cancellable={false} accent title={form.id ? "Edit goal" : "New goal"} submit="Create goal" onSubmit={save} onClose={form.close}>
+        <Field label="What are you saving for?">
+          <input required maxLength={60} {...form.bind("name")} placeholder="e.g. New laptop" disabled={!form.id && where !== NEW} />
+        </Field>
+        <Field label="Target amount">
+          <input type="number" inputMode="decimal" required min="1" step="any" {...form.bind("target")} />
+        </Field>
+        <Field label="Target date (optional)">
+          <input type="date" {...form.bind("date")} />
+        </Field>
+        {!form.id && (
+          <Field label="Where is the money kept?" className="field-wide">
+            <select {...form.bind("where")}>
+              <option value={NEW}>A new savings item for this goal</option>
+              {free.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name} ({shortKind(a.kind)}), {money(Number(a.amount ?? 0))} saved
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        {!form.id && where === NEW && (
+          <Field label="Type of item" className="field-wide">
+            <select {...form.bind("kind")}>
+              {SAVINGS_KINDS.map((k) => (
+                <option key={k.value} value={k.value}>
+                  {k.label}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+      </EditorSheet>
 
-      <MoveMoney open={moveShown} onClose={() => setMoveShown(false)} direction={moveFor?.direction} assetId={moveFor?.id} onDone={load} />
+      <MoveMoney open={moving} onClose={() => setMoving(false)} direction={move?.direction} assetId={move?.id} onDone={reload} />
 
       {!loaded ? (
         <div aria-hidden="true">

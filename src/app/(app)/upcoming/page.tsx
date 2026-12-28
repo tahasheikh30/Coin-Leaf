@@ -2,12 +2,12 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Tabs from "@/components/Tabs";
-import { api, peek } from "@/lib/api";
 import { money, shortDate } from "@/lib/format";
 import { useSpace } from "@/lib/space";
 import { FREQUENCY_LABEL, type Forecast, type UpcomingItem } from "@/lib/types";
+import { useData } from "@/lib/useData";
 
 const BalanceChart = dynamic(() => import("@/components/DashboardCharts").then((m) => m.TrendChart), { ssr: false, loading: () => <div className="skeleton skeleton-chart" aria-hidden="true" /> });
 
@@ -30,20 +30,7 @@ function byMonth(items: UpcomingItem[]) {
 export default function UpcomingPage() {
   const { isHousehold } = useSpace();
   const [range, setRange] = useState<Range>("60");
-  const path = `/forecast?days=${range}`;
-  const [data, setData] = useState<Forecast | null>(() => peek<Forecast>(path) ?? null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let live = true;
-    setError("");
-    api<Forecast>(path)
-      .then((d) => live && setData(d))
-      .catch((e) => live && setError((e as Error).message));
-    return () => {
-      live = false;
-    };
-  }, [path]);
+  const { data, error } = useData<Forecast>(`/forecast?days=${range}`);
 
   const short = !!data?.lowest && data.lowest.balance < 0;
 

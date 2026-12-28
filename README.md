@@ -11,6 +11,20 @@ npm run dev                   # http://localhost:3000
 ```
 Start the backend first (`http://localhost:4000` by default).
 
+## How the code is organised
+| Folder | What it holds |
+| --- | --- |
+| `src/app/` | The pages. A page loads its data, holds its actions and lays out the parts |
+| `src/components/` | Parts used by the pages, grouped where there are many (`transactions/`, `stocks/`, `settings/`) |
+| `src/components/form.tsx` | Labelled fields, the add and edit sheet, row buttons |
+| `src/lib/` | Everything without a look: calculations, the API client, sessions, offline entries |
+
+Four pieces do the repeating work, so a page should not do it by hand:
+- `useData(path)` loads something and keeps it fresh, and ignores answers that arrive too late.
+- `useAction(after)` runs a change, says whether it worked, then calls `after`, usually the `reload` of `useData`.
+- `useEditor(blank)` is the state of a form that both adds and edits.
+- `useEntry()` is one transaction being typed in, shared by the quick add sheet and the full form.
+
 ## Environment variables
 These are public. Anyone using the site can see them, so never put a secret here.
 

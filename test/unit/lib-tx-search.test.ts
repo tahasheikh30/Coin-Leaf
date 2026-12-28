@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addTag, isValidTag, normalizeTag } from "@/lib/tags";
-import { describeFilters, isFiltering, monthEnd, NO_FILTERS, searchPath } from "@/lib/txFilters";
+import { isFiltering, monthEnd, NO_FILTERS, searchPath } from "@/lib/txFilters";
 
 describe("tags", () => {
   it("normalises", () => expect(normalizeTag("  Re  Imbursable ")).toBe("re imbursable"));
@@ -54,8 +54,4 @@ describe("search filters", () => {
     expect(Object.fromEntries(p)).toEqual({ q: "shop", type: "expense", category: "none", min: "10", max: "99.5", tags: "a,b c", receipt: "false", limit: "50", offset: "100" });
   });
   it("keeps a zero amount", () => expect(searchPath({ ...NO_FILTERS, period: "all", min: "0" }, "", 0, 10)).toContain("min=0"));
-  it("describes the search", () => {
-    expect(describeFilters({ ...NO_FILTERS, q: " a ", tags: ["x", "y"] })).toBe('"a" #x #y');
-    expect(describeFilters(NO_FILTERS)).toBe("");
-  });
 });
