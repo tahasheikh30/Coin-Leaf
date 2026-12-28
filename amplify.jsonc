@@ -1,0 +1,13 @@
+{
+  // AWS Amplify build settings. Environment variables are set in Amplify, never here.
+  "name": "coinleaf",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nextjs@1",
+    "output_directory": ".amplify"
+  }
+}

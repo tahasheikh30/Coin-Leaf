@@ -51,6 +51,13 @@ After changing one on Vercel, redeploy.
 If you add a custom domain later, repeat steps 5 and 6 with the new address. Vercel preview deployments use different
 addresses and will be blocked by CORS unless you add them to `FRONTEND_URL` (comma separated).
 
+## Deploy to AWS Amplify
+`amplify.jsonc` holds the build settings, so Amplify needs no other build setup.
+1. In the Amplify console create an app from this GitHub repo, with `main` as the production branch.
+2. Add the three environment variables above to the production environment **before the first build**. They are built into the site, so redeploy after changing one.
+3. In Render, add the Amplify address to `FRONTEND_URL` (comma separated, no trailing slash).
+4. In Supabase > Authentication > URL Configuration, add `https://<your-app>.amplify.app/auth/callback` to the Redirect URLs.
+
 ## What is in the app
 - Sign up, log in, forgot and reset password
 - Dashboard with earned vs spent for 6 months, spending by category and income by source
