@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Moon, Sun } from "lucide-react";
 import AppLockSettings from "@/components/settings/AppLockSettings";
@@ -10,7 +11,9 @@ import Tabs from "@/components/Tabs";
 import { useNotifications, useToast } from "@/components/Toast";
 import { SettingGroup, SettingRow, Switch } from "@/components/settings/controls";
 import { CURRENCIES, announceCurrency } from "@/lib/currency";
-import { api, clearApiCache, downloadFile } from "@/lib/api";
+import { api, downloadFile } from "@/lib/api";
+import { cleanCode } from "@/lib/mfa";
+import { confirmIdentity, endOtherSessions, endSession } from "@/lib/session";
 import { usePreferences, type NoteCategory } from "@/lib/preferences";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/types";
@@ -55,6 +58,15 @@ export default function SettingsPage() {
 
   const [password, setPassword] = useState("");
   const [confirmText, setConfirmText] = useState("");
+  // Asked for only when two-step sign-in is on.
+  const [twoStep, setTwoStep] = useState(false);
+  const [pwCode, setPwCode] = useState("");
+  const [delCode, setDelCode] = useState("");
+  useEffect(() => {
+    Promise.resolve(createClient().auth.mfa?.listFactors())
+      .then((r) => setTwoStep(!!r?.data?.totp?.length))
+      .catch(() => {});
+  }, [tab]);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
@@ -110,25 +122,30 @@ export default function SettingsPage() {
   async function changePassword(e: React.FormEvent) {
     e.preventDefault();
     setPwError("");
-    if (next.length < 8) return setPwError("Use at least 8 characters for the new password");
+    if (next.length < 10) return setPwError("Use at least 10 characters for the new password");
     if (next !== again) return setPwError("The two new passwords do not match");
     setPwBusy(true);
     try {
       const supabase = createClient();
-      // Signing in again proves it is really the account owner before the password changes.
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password: current });
-      if (signInError) throw new Error("Your current password is not correct");
+      await confirmIdentity(email, current, pwCode, "Your current password is not correct");
       const { error: updateError } = await supabase.auth.updateUser({ password: next });
       if (updateError) throw new Error(updateError.message);
       setCurrent("");
       setNext("");
       setAgain("");
-      toast.success("Password changed");
+      setPwCode("");
+      const others = await endOtherSessions().catch(() => false);
+      toast.success(others ? "Password changed. Your other devices were signed out." : "Password changed");
     } catch (err) {
       setPwError((err as Error).message);
     } finally {
       setPwBusy(false);
     }
+  }
+
+  async function signOutOthers() {
+    if (await endOtherSessions().catch(() => false)) toast.success("Signed out everywhere else. Other devices lose access within the hour.");
+    else toast.error("Could not sign out your other devices. Please try again.");
   }
 
   async function exportFile(path: string, filename: string) {
@@ -145,12 +162,9 @@ export default function SettingsPage() {
     setDeleteError("");
     setDeleting(true);
     try {
-      const supabase = createClient();
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-      if (signInError) throw new Error("That password is not correct");
+      await confirmIdentity(email, password, delCode, "That password is not correct");
       await api("/account", { method: "DELETE", body: { confirm: "DELETE MY ACCOUNT" } });
-      clearApiCache();
-      await supabase.auth.signOut();
+      await endSession();
       router.push("/signup");
       router.refresh();
     } catch (err) {
@@ -227,10 +241,22 @@ export default function SettingsPage() {
                 <label htmlFor="pw-again">New password again</label>
                 <input id="pw-again" type="password" autoComplete="new-password" required value={again} onChange={(e) => setAgain(e.target.value)} />
               </div>
+              {twoStep && (
+                <div className="field">
+                  <label htmlFor="pw-code">Authentication code</label>
+                  <input id="pw-code" inputMode="numeric" autoComplete="one-time-code" required value={pwCode} onChange={(e) => setPwCode(cleanCode(e.target.value))} />
+                </div>
+              )}
               <button className="btn btn-primary" disabled={pwBusy}>
                 {pwBusy ? "Changing..." : "Change password"}
               </button>
             </form>
+          </SettingGroup>
+
+          <SettingGroup title="Where you are signed in" hint="Lost a phone, or used a shared computer? This ends every login except the one on this device.">
+            <button type="button" className="btn btn-ghost" onClick={signOutOthers}>
+              Sign out of all other devices
+            </button>
           </SettingGroup>
         </div>
       )}
@@ -359,7 +385,7 @@ export default function SettingsPage() {
           <TwoFactor />
           <AppLockSettings />
           <WidgetSettings />
-          <SettingGroup title="Your data" hint="Download everything you have recorded. Opens in Excel or Google Sheets.">
+          <SettingGroup title="Your data" hint="Download everything you have recorded, or bring in a statement. The CSV opens in Excel and Google Sheets.">
             <div className="flex-gap wrap">
               <button className="btn btn-ghost" onClick={() => exportFile("/export/transactions.csv", "transactions.csv")}>
                 Transactions (CSV)
@@ -367,6 +393,7 @@ export default function SettingsPage() {
               <button className="btn btn-ghost" onClick={() => exportFile("/export/all.json", "my-data.json")}>
                 Everything (JSON)
               </button>
+              <Link href="/import" className="btn btn-ghost">Import a CSV</Link>
             </div>
           </SettingGroup>
 
@@ -377,6 +404,12 @@ export default function SettingsPage() {
                 <label htmlFor="del-pw">Your password</label>
                 <input id="del-pw" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
               </div>
+              {twoStep && (
+                <div className="field">
+                  <label htmlFor="del-code">Authentication code</label>
+                  <input id="del-code" inputMode="numeric" autoComplete="one-time-code" required value={delCode} onChange={(e) => setDelCode(cleanCode(e.target.value))} />
+                </div>
+              )}
               <div className="field">
                 <label htmlFor="del-confirm">Type DELETE to confirm</label>
                 <input id="del-confirm" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" />

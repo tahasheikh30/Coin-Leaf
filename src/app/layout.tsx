@@ -5,11 +5,13 @@ import { PreferencesProvider, type Density, type Theme } from "@/lib/preferences
 import RegisterSW from "@/components/RegisterSW";
 import { ToastProvider } from "@/components/Toast";
 import "./globals.css";
+import "@fontsource-variable/anek-latin/wdth.css";
 import "./design.css";
+import "./identity.css";
 
 export const metadata: Metadata = {
   title: "CoinLeaf | Personal finance tracker",
-  description: "Track income, spending, budgets and stocks in one calm place.",
+  description: "Track income, spending, budgets and stocks in rupees. See what is left, every day of the month.",
   applicationName: "CoinLeaf",
   appleWebApp: { capable: true, title: "CoinLeaf", statusBarStyle: "default" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
@@ -18,7 +20,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#203e32",
+  themeColor: "#ffffff",
   viewportFit: "cover",
 };
 

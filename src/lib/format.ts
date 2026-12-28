@@ -31,3 +31,13 @@ export function today() {
 export function compact(n: number) {
   return new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n || 0);
 }
+
+// The same day next month, or the last day when the month is shorter, and never in the past.
+export function nextMonthly(from: string, now = today()): string {
+  const [y, m, d] = from.split("-").map(Number);
+  for (let n = 1; ; n++) {
+    const last = new Date(Date.UTC(y, m - 1 + n + 1, 0)).getUTCDate();
+    const next = new Date(Date.UTC(y, m - 1 + n, Math.min(d, last))).toISOString().slice(0, 10);
+    if (next > now) return next;
+  }
+}

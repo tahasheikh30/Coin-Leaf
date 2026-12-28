@@ -612,9 +612,6 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--tomato); outlin
   border-bottom: 1px solid var(--border);
   font-size: 0.88rem;
 }
-.crumbs { display: flex; align-items: center; gap: 8px; color: var(--muted); min-width: 0; }
-.crumbs a:hover { color: var(--sage-800); }
-.crumbs [aria-current] { color: var(--sage-800); font-weight: 600; }
 .ext-icon { opacity: 0.7; flex: none; }
 @media (min-width: 768px) and (max-width: 1024px) { .appbar { padding: 12px 24px; } }
 

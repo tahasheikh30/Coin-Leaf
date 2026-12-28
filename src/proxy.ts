@@ -2,7 +2,7 @@ import { cleanApiUrl } from "@/lib/apiUrl";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED = ["/dashboard", "/income", "/transactions", "/budget", "/reports", "/stocks", "/categories", "/recurring", "/settings", "/more", "/net-worth", "/freelancer", "/household", "/ask", "/join", "/notifications", "/debts", "/zakat", "/shared", "/goals", "/welcome", "/verify"];
+const PROTECTED = ["/dashboard", "/income", "/transactions", "/budget", "/reports", "/stocks", "/categories", "/recurring", "/settings", "/more", "/net-worth", "/freelancer", "/household", "/ask", "/join", "/notifications", "/debts", "/zakat", "/shared", "/goals", "/rates", "/upcoming", "/import", "/welcome", "/verify"];
 const AUTH_PAGES = ["/login", "/signup", "/forgot-password"];
 
 const isDev = process.env.NODE_ENV !== "production";
@@ -93,7 +93,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: "/((?!_next/static|_next/image|favicon.ico|sw.js|offline.html|offline.css|icons/|manifest.webmanifest|glance.webmanifest|offline.js|widgets/).*)",
+      source: "/((?!_next/static|_next/image|favicon.ico|sw.js|offline.html|offline.css|icons/|manifest.webmanifest|glance.webmanifest|offline.js|widgets/|art/|shots/).*)",
       // Prefetch requests do not render the page, so they skip the nonce work.
       missing: [
         { type: "header", key: "next-router-prefetch" },

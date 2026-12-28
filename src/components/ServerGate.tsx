@@ -84,7 +84,7 @@ export default function ServerGate({ children }: { children: React.ReactNode }) 
     <div className="boot-screen" role="status" aria-live="polite">
       {(visible || state === "failed") && (
         <div className="boot-card">
-          <Logo tone="light" className="boot-brand" />
+          <Logo className="boot-brand" />
           {state === "checking" ? (
             <>
               <div className="boot-tree" aria-hidden="true"><TreeLoader size={132} /></div>

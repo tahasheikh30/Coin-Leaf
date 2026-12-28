@@ -7,7 +7,7 @@ export default function LegalPage({ title, updated, children }: { title: string;
     <div className="legal-shell">
       <header className="legal-top">
         <Link href="/" aria-label="CoinLeaf, home">
-          <Logo tone="light" />
+          <Logo />
         </Link>
         <Link href="/login" className="btn btn-ghost">Log in</Link>
       </header>

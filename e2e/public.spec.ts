@@ -5,18 +5,19 @@ test.describe("public pages", () => {
   test("landing page shows the headline and calls to action", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Make room for what matters.");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("See what is left, every day of the month.");
     await expect(page.getByRole("link", { name: /Create your free account/ }).first()).toHaveAttribute("href", "/signup");
     await expect(page.getByRole("link", { name: "Log in" }).first()).toHaveAttribute("href", "/login");
     expect(errors).toEqual([]);
   });
 
-  test("landing sections fade in as they are scrolled to", async ({ page }) => {
+  test("pointing at a leaf shows that day", async ({ page }) => {
     await page.goto("/");
-    const reveal = page.locator(".lp [data-reveal], .lp .lp-reveal").first();
-    if ((await reveal.count()) === 0) test.skip(true, "no reveal elements on this page");
-    await reveal.scrollIntoViewIfNeeded();
-    await expect(reveal).toBeVisible();
+    const coin = page.locator(".lp-coin .coin");
+    await expect(coin).toContainText("spent today");
+    await coin.locator(".coin-day").nth(5).dispatchEvent("pointerdown");
+    await expect(coin).toContainText("Nov");
+    await expect(coin).toContainText("6,800");
   });
 
   test("landing page does not scroll sideways", async ({ page }) => {

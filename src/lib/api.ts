@@ -1,5 +1,6 @@
 import { announceSpending } from "@/lib/spending";
 import { cleanApiUrl } from "@/lib/apiUrl";
+import { clearDeviceTraces } from "@/lib/traces";
 import { createClient } from "@/lib/supabase/client";
 
 export const API_URL = cleanApiUrl(process.env.NEXT_PUBLIC_API_URL);
@@ -132,6 +133,7 @@ async function request<T>(
       window.location.href = "/verify";
       throw new ApiError("Two-step verification required", 401);
     }
+    clearDeviceTraces();
     await supabase.auth.signOut();
     window.location.href = "/login";
     throw new ApiError("Session expired", 401);

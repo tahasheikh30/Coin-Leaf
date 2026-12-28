@@ -4,6 +4,7 @@ import { currencySymbol } from "@/lib/currency";
 import { Plus } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ADD } from "@/components/CommandPalette";
 import Sheet from "@/components/Sheet";
 import BorrowedField from "@/components/BorrowedField";
 import TagInput from "@/components/TagInput";
@@ -85,6 +86,16 @@ function QuickAddSheet() {
         }
       });
   }, [isHousehold, userId]);
+
+  // The search box can ask for the form too.
+  useEffect(() => {
+    const onAdd = (e: Event) => {
+      setType((e as CustomEvent<"expense" | "income">).detail);
+      openSheet();
+    };
+    window.addEventListener(ADD, onAdd);
+    return () => window.removeEventListener(ADD, onAdd);
+  }, [openSheet]);
 
   // Press N anywhere (outside a text box) to add something.
   useEffect(() => {

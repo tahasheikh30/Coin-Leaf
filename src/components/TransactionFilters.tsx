@@ -1,11 +1,15 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { Search, SlidersHorizontal, X } from "lucide-react";
+import { useState } from "react";
 import { isFiltering, NO_FILTERS, type Filters } from "@/lib/txFilters";
 import type { Category } from "@/lib/types";
 
 export default function TransactionFilters({ filters, onChange, cats, popularTags }: { filters: Filters; onChange: (f: Filters) => void; cats: Category[]; popularTags: string[] }) {
   const set = (patch: Partial<Filters>) => onChange({ ...filters, ...patch });
+  // Amount, period and photo are needed less often, so they stay folded away until asked for.
+  const extra = [filters.min || filters.max, filters.period !== "month", filters.receipt].filter(Boolean).length;
+  const [moreOpen, setMoreOpen] = useState(extra > 0);
   const toggleTag = (t: string) => set({ tags: filters.tags.includes(t) ? filters.tags.filter((x) => x !== t) : [...filters.tags, t] });
 
   return (
@@ -39,6 +43,10 @@ export default function TransactionFilters({ filters, onChange, cats, popularTag
           </select>
         </div>
       </div>
+      <details className="filter-more" open={moreOpen} onToggle={(e) => setMoreOpen(e.currentTarget.open)}>
+      <summary>
+        <SlidersHorizontal size={15} aria-hidden="true" /> More filters{extra > 0 ? ` (${extra} on)` : ""}
+      </summary>
       <div className="filter-row">
         <div className="field">
           <label htmlFor="tx-min">Smallest amount</label>
@@ -77,6 +85,7 @@ export default function TransactionFilters({ filters, onChange, cats, popularTag
           </div>
         </div>
       )}
+      </details>
       {popularTags.length > 0 && (
         <div className="tag-row" role="group" aria-label="Filter by tag">
           {popularTags.map((t) => (

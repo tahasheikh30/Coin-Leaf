@@ -134,7 +134,7 @@ describe("Recurring page", () => {
     const rows = screen.getAllByRole("row").slice(1);
     expect(rows[0]).toHaveTextContent("Bills");
     expect(rows[0]).toHaveTextContent("Every month");
-    expect(rows[0]).toHaveTextContent("2026-12-01");
+    expect(rows[0]).toHaveTextContent("Dec 1, 2026");
     expect(rows[0].querySelector("td.neg")).toHaveTextContent(/^-/);
     expect(rows[1]).toHaveTextContent("Salary");
     expect(rows[1]).toHaveTextContent("Every week");

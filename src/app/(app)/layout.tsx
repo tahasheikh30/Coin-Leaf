@@ -9,6 +9,7 @@ import AlertsWatcher from "@/components/AlertsWatcher";
 import BudgetWatcher from "@/components/BudgetWatcher";
 import ProfileGate from "@/components/ProfileGate";
 import PrefsSync from "@/components/PrefsSync";
+import CommandPalette from "@/components/CommandPalette";
 import QuickAdd from "@/components/QuickAdd";
 import { SpaceBoundary, SpaceProvider } from "@/lib/space";
 import { needsSecondStep } from "@/lib/mfa";
@@ -38,6 +39,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </div>
           </div>
           <AppFooterWhenReady />
+          <CommandPalette />
           <QuickAdd />
           <AlertsWatcher />
           <BudgetWatcher />

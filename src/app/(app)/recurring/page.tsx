@@ -2,13 +2,15 @@
 
 import Sheet from "@/components/Sheet";
 import { Plus } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useToast } from "@/components/Toast";
 import { api, peek } from "@/lib/api";
-import { money, today } from "@/lib/format";
-import { FREQUENCY_LABEL, type Category, type IncomeSource, type RecurringItem } from "@/lib/types";
+import { longDate, money, nextMonthly, shortDate, today } from "@/lib/format";
+import { FREQUENCY_LABEL, type Category, type IncomeSource, type RecurringItem, type RepeatSuggestion } from "@/lib/types";
 
 export default function RecurringPage() {
+  const [suggestions, setSuggestions] = useState<RepeatSuggestion[]>([]);
   const toast = useToast();
   const [items, setItems] = useState<RecurringItem[]>(() => peek<RecurringItem[]>("/recurring") ?? []);
   const [cats, setCats] = useState<Category[]>(() => peek<Category[]>("/categories") ?? []);
@@ -44,6 +46,22 @@ export default function RecurringPage() {
   useEffect(() => {
     load();
   }, [load]);
+  // Offered, never added without asking. Not worth an error message if it fails.
+  useEffect(() => {
+    api<RepeatSuggestion[]>("/recurring/suggestions").then((s) => setSuggestions(Array.isArray(s) ? s : [])).catch(() => {});
+  }, [items]);
+
+  function startFrom(s: RepeatSuggestion) {
+    resetForm();
+    setType(s.type);
+    setAmount(String(s.amount));
+    setFrequency("monthly");
+    setNote(s.note);
+    setCategoryId(s.category_id ?? "");
+    setSourceId(s.income_source_id ?? "");
+    setStart(nextMonthly(s.last_on));
+    setFormOpen(true);
+  }
 
   function resetForm() {
     setFormOpen(false);
@@ -132,7 +150,7 @@ export default function RecurringPage() {
         <button className="btn btn-accent" onClick={() => { resetForm(); setFormOpen(true); }}>
           <Plus size={16} aria-hidden="true" /> Add
         </button>
-        <span className="muted">Rent, salary and subscriptions, added for you on time</span>
+        <Link href="/upcoming" className="sec-link">See what is coming</Link>
       </div>
 
       <Sheet open={formOpen} onClose={resetForm} title={editingId ? "Edit repeating item" : "Add a repeating item"}>
@@ -208,6 +226,26 @@ export default function RecurringPage() {
       </form>
 </Sheet>
 
+      {suggestions.length > 0 && (
+        <section className="sec suggest" aria-label="Looks like it repeats">
+          <h2 className="sec-title">These look monthly</h2>
+          <ul className="ledger">
+            {suggestions.map((s) => (
+              <li key={`${s.type}-${s.note}`}>
+                <span className="ledger-main">
+                  {s.note}
+                  <span className="ledger-sub">Added by hand {s.times} months in a row, last on {shortDate(s.last_on)}</span>
+                </span>
+                <span className="ledger-end">
+                  <span className={`ledger-amt ${s.type === "income" ? "pos" : ""}`}>{money(s.amount)}</span>
+                  <button type="button" className="btn btn-ghost btn-small" onClick={() => startFrom(s)} aria-label={`Make ${s.note} repeat`}>Make it repeat</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <div className="card table-wrap">
         {items.length === 0 ? (
           <p className="muted">Nothing repeating yet. Use Add for your rent, salary or a subscription.</p>
@@ -232,7 +270,7 @@ export default function RecurringPage() {
                   <td data-label="Repeats">
                     <span className={`badge ${r.type === "expense" ? "badge-expense" : ""}`}>{FREQUENCY_LABEL[r.frequency]}</span>
                   </td>
-                  <td data-label="Next">{r.active ? r.next_due : "Paused"}</td>
+                  <td data-label="Next">{r.active ? longDate(r.next_due) : "Paused"}</td>
                   <td data-label="Amount" className={`text-right ${r.type === "income" ? "pos" : "neg"}`}>
                     {r.type === "income" ? "+" : "-"}
                     {money(Number(r.amount))}

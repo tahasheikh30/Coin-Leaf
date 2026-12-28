@@ -16,7 +16,6 @@ import LandingHeader from "@/components/LandingHeader";
 import LegalPage from "@/components/LegalPage";
 import RegisterSW from "@/components/RegisterSW";
 import ResourcesMenu from "@/components/ResourcesMenu";
-import ScrollReveal from "@/components/ScrollReveal";
 import ServerGate from "@/components/ServerGate";
 import Sidebar from "@/components/Sidebar";
 import WarmUp from "@/components/WarmUp";
@@ -218,21 +217,10 @@ describe("AppFooterWhenReady", () => {
 });
 
 describe("AppNavbar", () => {
-  it("shows where you are", () => {
-    nav.path = "/budget";
+  it("has the search box and the notifications link", () => {
     renderApp(<AppNavbar />);
-    expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent("CoinLeaf/Budget");
-    expect(screen.getByText("Budget")).toHaveAttribute("aria-current", "page");
-  });
-  it("falls back to the app name on an unknown page", () => {
-    nav.path = "/mystery";
-    renderApp(<AppNavbar />);
-    expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent("CoinLeaf/CoinLeaf");
-  });
-  it("has the notification bell and no Resources menu", () => {
-    renderApp(<AppNavbar />);
-    expect(screen.getByRole("link", { name: /Notifications/ })).toBeInTheDocument();
-    expect(screen.queryByText("Resources")).toBeNull();
+    expect(screen.getByRole("button", { name: /Search or jump/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Notifications/ })).toHaveAttribute("href", "/notifications");
   });
 });
 
@@ -280,9 +268,9 @@ describe("Sidebar", () => {
 describe("LandingHeader", () => {
   it("has the section links, log in and sign up", () => {
     render(<LandingHeader />);
-    for (const t of ["Features", "Plan ahead", "Your data"]) expect(screen.getAllByRole("link", { name: t })[0]).toBeInTheDocument();
+    for (const t of ["How it works", "The app", "PSX, gold and zakat"]) expect(screen.getAllByRole("link", { name: t })[0]).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Log in" })).toHaveAttribute("href", "/login");
-    expect(screen.getByRole("link", { name: "Sign up free" })).toHaveAttribute("href", "/signup");
+    expect(screen.getByRole("link", { name: "Sign up" })).toHaveAttribute("href", "/signup");
   });
   it("opens and closes the phone menu", async () => {
     render(<LandingHeader />);
@@ -297,7 +285,7 @@ describe("LandingHeader", () => {
   it("closes the menu after choosing a link, on Escape and on an outside tap", async () => {
     render(<LandingHeader />);
     const open = () => userEvent.click(screen.getByRole("button", { name: "Open menu" }));
-    await open(); await userEvent.click(within(document.getElementById("lp-sheet")!).getByRole("link", { name: "Features" }));
+    await open(); await userEvent.click(within(document.getElementById("lp-sheet")!).getByRole("link", { name: "How it works" }));
     expect(document.getElementById("lp-sheet")).toBeNull();
     await open(); fireEvent.keyDown(document, { key: "Escape" });
     expect(document.getElementById("lp-sheet")).toBeNull();
@@ -388,58 +376,3 @@ describe("AlertsWatcher", () => {
   });
 });
 
-describe("ScrollReveal", () => {
-  type IOCallback = (entries: { isIntersecting: boolean; target: Element }[]) => void;
-  let callback: IOCallback;
-  const observed: Element[] = [];
-  let disconnected = false;
-  beforeEach(() => {
-    observed.length = 0; disconnected = false;
-    vi.stubGlobal("IntersectionObserver", class { constructor(cb: IOCallback) { callback = cb; } observe(el: Element) { observed.push(el); } unobserve() {} disconnect() { disconnected = true; } });
-  });
-  const page = (tops: number[]) => {
-    document.querySelectorAll(".lp").forEach((n) => n.remove());
-    const root = document.createElement("div"); root.className = "lp";
-    tops.forEach((top, i) => { const s = document.createElement("section"); s.className = "lp-reveal"; s.id = `s${i}`; s.getBoundingClientRect = () => ({ top }) as DOMRect; root.appendChild(s); });
-    document.body.appendChild(root);
-    return root;
-  };
-  it("shows sections already on screen at once and watches the rest", () => {
-    const root = page([100, 5000, 9000]);
-    render(<ScrollReveal />);
-    expect(root).toHaveClass("lp-js-reveal");
-    expect(document.getElementById("s0")).toHaveClass("is-in");
-    expect(document.getElementById("s1")).not.toHaveClass("is-in");
-    expect(observed.map((e) => e.id)).toEqual(["s1", "s2"]);
-  });
-  it("shows a section when it scrolls into view, once", () => {
-    page([5000]);
-    render(<ScrollReveal />);
-    act(() => callback([{ isIntersecting: false, target: document.getElementById("s0")! }]));
-    expect(document.getElementById("s0")).not.toHaveClass("is-in");
-    act(() => callback([{ isIntersecting: true, target: document.getElementById("s0")! }]));
-    expect(document.getElementById("s0")).toHaveClass("is-in");
-  });
-  it("does nothing for people who prefer reduced motion", () => {
-    window.matchMedia = ((q: string) => ({ matches: q.includes("reduced-motion"), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
-    const root = page([5000]);
-    render(<ScrollReveal />);
-    expect(root).not.toHaveClass("lp-js-reveal");
-    expect(observed).toHaveLength(0);
-  });
-  it("does nothing when the browser cannot observe", () => {
-    vi.stubGlobal("IntersectionObserver", undefined);
-    const root = page([5000]);
-    render(<ScrollReveal />);
-    expect(root).not.toHaveClass("lp-js-reveal");
-  });
-  it("does nothing on a page without the landing wrapper", () => { expect(() => render(<ScrollReveal />)).not.toThrow(); });
-  it("cleans up when removed", () => {
-    const root = page([100, 5000]);
-    const { unmount } = render(<ScrollReveal />);
-    unmount();
-    expect(disconnected).toBe(true);
-    expect(root).not.toHaveClass("lp-js-reveal");
-    expect(document.getElementById("s0")).not.toHaveClass("is-in");
-  });
-});

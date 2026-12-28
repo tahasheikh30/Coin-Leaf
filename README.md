@@ -42,6 +42,10 @@ addresses and will be blocked by CORS unless you add them to `FRONTEND_URL` (com
 - Dashboard with earned vs spent for 6 months, spending by category and income by source
 - Income sources, categories, transactions, budget rules (percent or fixed), PSX stock holdings. Everything can be edited, not just added and deleted
 - Recurring bills and income (weekly, monthly, yearly) that are added automatically when due, with pause and resume
+- Import a bank statement or another app's CSV: the columns are recognised, repeats are found, and an import can be undone. The file is read in the browser (`src/lib/statement.ts`)
+- Upcoming: bills and paydays for the next 30 to 90 days, and the lowest your cash is likely to go
+- Month and year reports, and suggestions for payments that look monthly but are still typed in by hand
+- Search box (Ctrl+K or Cmd+K) for pages, adding an entry and past transactions. Select several transactions to move or delete them together
 - Export transactions to CSV or everything to JSON, change time zone, delete the account (asks for the password again)
 - Net worth in one number: cash, PSX stocks, gold (live rate with your own override), savings certificates, minus debts, with a daily trend
 - PSX dividends (expected and received, tax withheld, yield) and price alerts in the app and by email
@@ -56,7 +60,7 @@ addresses and will be blocked by CORS unless you add them to `FRONTEND_URL` (com
 ## Tests
 
 ```bash
-npm test                # unit and component tests (Vitest, jsdom), about 650 tests
+npm test                # unit and component tests (Vitest, jsdom), about 1,000 tests
 npm run test:coverage   # the same, with a coverage report (about 99% of lines)
 npm run test:e2e        # browser tests with Playwright, desktop (1440 wide) and phone (390 wide)
 ```
@@ -69,7 +73,9 @@ npm run test:e2e        # browser tests with Playwright, desktop (1440 wide) and
 - A Content Security Policy with a fresh nonce per request is set in `src/proxy.ts`: no inline scripts or styles are allowed,
   and the browser may only contact this site, the API and Supabase. Because of the nonce every page renders on request
   (nothing is pre-built), which is slightly slower than static pages. Do not add inline `style={{...}}` props or
-  `dangerouslySetInnerHTML`, because the policy will block them. Use CSS classes in `globals.css` or `design.css` (the visual design layer, with the dark theme tokens).
+  `dangerouslySetInnerHTML`, because the policy will block them. Use CSS classes. `identity.css` is loaded last and holds the colours, type and shapes for both themes.
+- Signing out clears messages, saved lists and the last user from the device (`src/lib/traces.ts`). Entries waiting to sync are kept for their owner.
+- Changing or resetting a password signs out every other device. Settings also has a button for that.
 - The service worker (`public/sw.js`) caches only the offline page and icon, never pages or API data. `worker-src` and `manifest-src` are limited to this site in the policy.
 - Other headers (HSTS, frame blocking, nosniff, referrer and permissions policies) are in `next.config.mjs`.
 - The browser holds only the Supabase login session and sends its token to the API with each request.

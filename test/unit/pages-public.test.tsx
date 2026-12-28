@@ -17,13 +17,14 @@ import Terms, { metadata as termsMeta } from "@/app/terms/page";
 import Loading from "@/app/(app)/loading";
 import Template from "@/app/(app)/template";
 import TreeLoader from "@/components/TreeLoader";
-import { CategoryChart, IncomeSwingChart, MonthlyChart, TrendChart } from "@/components/DashboardCharts";
+import Breakdown from "@/components/Breakdown";
+import { IncomeSwingChart, MonthlyChart, TrendChart } from "@/components/DashboardCharts";
 
 describe("Landing page", () => {
   it("has one main heading and sign up and log in calls to action", () => {
     renderApp(<Landing />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Make room for what matters.");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("See what is left, every day of the month.");
     const signup = screen.getAllByRole("link", { name: /Create your free account/ });
     expect(signup.length).toBeGreaterThanOrEqual(2);
     for (const a of signup) expect(a).toHaveAttribute("href", "/signup");
@@ -36,7 +37,7 @@ describe("Landing page", () => {
   });
   it("hides decorative graphics from assistive tech", () => {
     const { container } = renderApp(<Landing />);
-    for (const svg of container.querySelectorAll("svg.lp-bars")) expect(svg).toHaveAttribute("aria-hidden", "true");
+    for (const svg of container.querySelectorAll("svg.logo-mark")) expect(svg).toHaveAttribute("aria-hidden", "true");
   });
   it("only links to real internal routes or anchors", () => {
     const { container } = renderApp(<Landing />);
@@ -104,9 +105,9 @@ describe("Dashboard charts", () => {
     expect(container.querySelector(".recharts-xAxis")).not.toBeNull();
     expect(container.querySelector(".recharts-yAxis")).not.toBeNull();
   });
-  it("CategoryChart draws a pie", () => {
-    const { container } = render(<CategoryChart data={[{ name: "Food", color: "#111", value: 30 }, { name: "Rent", color: "#222", value: 70 }]} />);
-    expect(container.querySelector(".recharts-pie")).not.toBeNull();
+  it("Breakdown lists the biggest first with its share", () => {
+    const { container } = render(<Breakdown data={[{ name: "Food", color: "#111", value: 30 }, { name: "Rent", color: "#222", value: 70 }]} />);
+    expect([...container.querySelectorAll("li")].map((l) => l.textContent?.replace(/\s/g, ""))).toEqual(["Rent70%Rs70", "Food30%Rs30"]);
   });
   it("TrendChart draws an area", () => {
     const { container } = render(<TrendChart data={[{ label: "11-01", value: 1 }, { label: "11-02", value: 2 }]} />);
