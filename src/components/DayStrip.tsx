@@ -2,6 +2,8 @@ import { money } from "@/lib/format";
 
 const W = 14; // the room one day gets
 const H = 100;
+const BAR = 5;
+const GAP = (W - BAR) / 2;
 
 // The month as a row of days: one bar per day, tall when you spent a lot.
 // Days still to come are dots, and a dashed line marks the daily amount the month can afford.
@@ -16,12 +18,12 @@ export default function DayStrip({ daysInMonth, today, spendByDay, plan }: { day
     <div role="img" aria-label={`Spending for each day of the month so far${plan !== null ? `, with ${money(plan)} a day as the plan` : ""}`}>
       <svg className="daystrip" viewBox={`0 0 ${width} ${H + 2}`} preserveAspectRatio="none" aria-hidden="true">
         {days.map((day) => {
-          const x = (day - 1) * W + 2;
+          const x = (day - 1) * W + GAP;
           const spent = spendByDay[day - 1] ?? 0;
-          if (day > today || spent <= 0) return <path key={day} className={day > today ? "ds-dot ds-future" : "ds-dot ds-none"} d={`M${x + (W - 4) / 2} ${H - 4}h0.01`} />;
+          if (day > today || spent <= 0) return <path key={day} className={day > today ? "ds-dot ds-future" : "ds-dot ds-none"} d={`M${x + BAR / 2} ${H - 4}h0.01`} />;
           const h = Math.max((spent / max) * H, 3);
           return (
-            <rect key={day} className={plan !== null && spent > plan ? "ds-over" : "ds-ok"} x={x} y={H - h} width={W - 4} height={h} rx="2">
+            <rect key={day} className={plan !== null && spent > plan ? "ds-over" : "ds-ok"} x={x} y={H - h} width={BAR} height={h} rx="1.5">
               <title>{`Day ${day}: ${money(spent)}`}</title>
             </rect>
           );

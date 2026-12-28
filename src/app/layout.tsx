@@ -5,7 +5,7 @@ import { PreferencesProvider, type Density, type Theme } from "@/lib/preferences
 import RegisterSW from "@/components/RegisterSW";
 import { ToastProvider } from "@/components/Toast";
 import "./globals.css";
-import "@fontsource-variable/anek-latin/wdth.css";
+import "@fontsource-variable/geist";
 import "./design.css";
 import "./identity.css";
 

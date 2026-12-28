@@ -73,32 +73,34 @@ export default function DashboardPage() {
       </div>
 
       <section className="hero-plate hero-month" aria-label="This month">
-        {hasIncome ? (
-          <>
-            <p className="hero-kicker">{left >= 0 ? "Left to spend this month" : "Over this month's income by"}</p>
-            <p className={`hero-figure ${left < 0 ? "over" : ""}`}>{money(Math.abs(left))}</p>
-            <p className="hero-line">
-              {left > 0
-                ? `That is about ${money(perDay)} a day for the ${daysLeft} day${daysLeft === 1 ? "" : "s"} left.`
-                : left === 0
-                  ? "Every rupee of this month's income is spoken for."
-                  : "Spending is ahead of what came in. Pause the extras until more arrives."}
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="hero-kicker">Spent so far this month</p>
-            <p className="hero-figure">{money(data.spent)}</p>
-            <p className="hero-line">
-              No income recorded yet. <Link href="/transactions">Add what you earned</Link> to see what is left to spend.
-            </p>
-          </>
-        )}
-        {!isHousehold && (
-          <button type="button" className="hero-link" onClick={() => setMoving(true)}>
-            Move money to savings
-          </button>
-        )}
+        <div>
+          {hasIncome ? (
+            <>
+              <p className="hero-kicker">{left >= 0 ? "Left to spend this month" : "Over this month's income by"}</p>
+              <p className={`hero-figure ${left < 0 ? "over" : ""}`}>{money(Math.abs(left))}</p>
+              <p className="hero-line">
+                {left > 0
+                  ? `That is about ${money(perDay)} a day for the ${daysLeft} day${daysLeft === 1 ? "" : "s"} left.`
+                  : left === 0
+                    ? "Every rupee of this month's income is spoken for."
+                    : "Spending is ahead of what came in. Pause the extras until more arrives."}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="hero-kicker">Spent so far this month</p>
+              <p className="hero-figure">{money(data.spent)}</p>
+              <p className="hero-line">
+                No income recorded yet. <Link href="/transactions">Add what you earned</Link> to see what is left to spend.
+              </p>
+            </>
+          )}
+          {!isHousehold && (
+            <button type="button" className="hero-link" onClick={() => setMoving(true)}>
+              Move money to savings
+            </button>
+          )}
+        </div>
 
         <div className="hero-strip">
           <DayStrip daysInMonth={daysInMonth} today={todayN} spendByDay={spendByDay} plan={plan} />

@@ -82,7 +82,7 @@ export default function Sidebar({ email }: { email: string }) {
               <div className="side-title">{g.title}</div>
               {g.links.map(({ href, label, Icon }) => (
                 <Link key={href} href={href} className={`nav-link ${pathname.startsWith(href) ? "active" : ""}`} aria-current={pathname.startsWith(href) ? "page" : undefined}>
-                  <Icon size={18} aria-hidden="true" />
+                  <Icon size={17} strokeWidth={1.75} aria-hidden="true" />
                   {label}
                 </Link>
               ))}

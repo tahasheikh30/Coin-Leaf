@@ -1,7 +1,7 @@
 /* =============================================================================
    CoinLeaf design layer. Loaded after globals.css, so it wins on ties.
-   Voice: the landing page's deep forest green and leaf mark, a serif for figures
-   and titles, a calm mineral background, one bright tomato action.
+   Voice: the landing page's deep forest green and leaf mark, one sans family
+   throughout, a calm mineral background, one bright tomato action.
    ========================================================================== */
 :root {
 
@@ -12,8 +12,8 @@
   --sage-800: #203e32;
   --shadow: none;
   --danger-soft: #fbe4df;
-  --display: "Anek Latin Variable", system-ui, sans-serif;
-  --ui: "Anek Latin Variable", system-ui, sans-serif;
+  --display: "Geist Variable", system-ui, sans-serif;
+  --ui: "Geist Variable", system-ui, sans-serif;
 }
 
 body { background: var(--mist); font-family: var(--ui); font-variant-numeric: tabular-nums; }
