@@ -60,7 +60,7 @@ export default function Landing() {
             <h2>Open it and you are already looking at the answer</h2>
           </div>
           <div className="lp-shots">
-            <img className="lp-shot-wide" src="/shots/dashboard.webp" width={1440} height={960} alt="The CoinLeaf dashboard with the month drawn as a coin of leaves, what is left to spend, and spending by category" />
+            <img className="lp-shot-wide" src="/shots/dashboard.webp" width={1440} height={960} alt="The CoinLeaf dashboard, showing what is left to spend, a bar for each day of the month, goals, and charts of earning and spending" />
             <img className="lp-shot-phone" src="/shots/phone.webp" width={780} height={1560} alt="CoinLeaf on a phone, showing upcoming bills and the lowest your cash is likely to go" />
           </div>
           <div className="lp-wrap lp-app-notes">
