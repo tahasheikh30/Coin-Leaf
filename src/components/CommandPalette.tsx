@@ -6,11 +6,10 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom";
 import { api } from "@/lib/api";
 import { money, shortDate } from "@/lib/format";
-import { LINKS } from "@/lib/nav";
+import { ADD_EVENT, LINKS } from "@/lib/nav";
 import type { Transaction } from "@/lib/types";
 
 const OPEN = "coinleaf:palette";
-export const ADD = "coinleaf:add";
 
 export function CommandButton({ compact = false }: { compact?: boolean }) {
   return (
@@ -89,7 +88,7 @@ export default function CommandPalette() {
   const items = useMemo<Item[]>(() => {
     const go = (href: string) => () => router.push(href);
     const add = (type: "expense" | "income") => () => {
-      if (window.location.pathname === "/dashboard") window.dispatchEvent(new CustomEvent(ADD, { detail: type }));
+      if (window.location.pathname === "/dashboard") window.dispatchEvent(new CustomEvent(ADD_EVENT, { detail: type }));
       else router.push(`/dashboard?add=${type}`);
     };
     const all: Item[] = [

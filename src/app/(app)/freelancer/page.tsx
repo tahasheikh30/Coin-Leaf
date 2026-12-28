@@ -2,15 +2,16 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import Sheet from "@/components/Sheet";
 import { Plus } from "lucide-react";
+import { EditorSheet, Field } from "@/components/form";
 import Meter from "@/components/Meter";
 import PersonalOnly from "@/components/PersonalOnly";
-import { useToast } from "@/components/Toast";
-import { api, peek } from "@/lib/api";
+import { api } from "@/lib/api";
 import { money, monthLabel, today } from "@/lib/format";
 import type { FreelancerSummary } from "@/lib/types";
+import { useAction } from "@/lib/useAction";
+import { useData } from "@/lib/useData";
+import { useEditor } from "@/lib/useEditor";
 
 const IncomeSwingChart = dynamic(() => import("@/components/DashboardCharts").then((m) => m.IncomeSwingChart), {
   ssr: false,
@@ -26,58 +27,18 @@ export default function FreelancerPage() {
 }
 
 function View() {
-  const toast = useToast();
-  const [d, setD] = useState<FreelancerSummary | null>(() => peek<FreelancerSummary>("/freelancer/summary") ?? null);
-  const [error, setError] = useState("");
-  const [paidOn, setPaidOn] = useState(today());
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
-  const [formOpen, setFormOpen] = useState(false);
+  const { data: d, error, reload } = useData<FreelancerSummary>("/freelancer/summary");
+  const { run } = useAction(reload);
+  const form = useEditor(() => ({ paidOn: today(), amount: "", note: "" }));
 
-  const load = useCallback(async () => {
-    try {
-      setD(await api<FreelancerSummary>("/freelancer/summary"));
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, []);
-  useEffect(() => {
-    load();
-  }, [load]);
+  const enable = () => run(() => api("/profile", { method: "PATCH", body: { freelancer_mode: true } }), "Freelancer mode is on");
 
-  async function enable() {
-    try {
-      await api("/profile", { method: "PATCH", body: { freelancer_mode: true } });
-      toast.success("Freelancer mode is on");
-      load();
-    } catch (e) {
-      toast.error((e as Error).message);
-    }
+  async function addPayment() {
+    const { paidOn, amount, note } = form.values;
+    if (await run(() => api("/freelancer/payments", { method: "POST", body: { paid_on: paidOn, amount: Number(amount), note: note || null } }), "Tax payment recorded")) form.close();
   }
 
-  async function addPayment(e: React.FormEvent) {
-    e.preventDefault();
-    try {
-      await api("/freelancer/payments", { method: "POST", body: { paid_on: paidOn, amount: Number(amount), note: note || null } });
-      toast.success("Tax payment recorded");
-      setAmount("");
-      setNote("");
-      setFormOpen(false);
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  }
-
-  async function removePayment(id: string) {
-    try {
-      await api(`/freelancer/payments/${id}`, { method: "DELETE" });
-      toast.success("Payment deleted");
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  }
+  const removePayment = (id: string) => run(() => api(`/freelancer/payments/${id}`, { method: "DELETE" }), "Payment deleted");
 
   if (error) return <div className="error">{error}</div>;
   if (!d) return <div className="skeleton skeleton-chart" aria-busy="true" aria-label="Loading" />;
@@ -203,7 +164,7 @@ function View() {
       <section className="sec">
         <div className="sec-head">
           <h2 className="sec-title">Tax payments</h2>
-          <button className="btn btn-accent btn-small sec-add" onClick={() => setFormOpen(true)}>
+          <button className="btn btn-accent btn-small sec-add" onClick={() => form.add()}>
             <Plus size={15} aria-hidden="true" /> Record a payment
           </button>
         </div>
@@ -229,25 +190,17 @@ function View() {
         )}
       </section>
 
-      <Sheet open={formOpen} onClose={() => setFormOpen(false)} title="Record a tax payment">
-        <form className="sheet-form" onSubmit={addPayment}>
-          <div className="row">
-            <div className="field">
-              <label htmlFor="tp-date">Date</label>
-              <input id="tp-date" type="date" required value={paidOn} onChange={(e) => setPaidOn(e.target.value)} />
-            </div>
-            <div className="field">
-              <label htmlFor="tp-amount">Amount</label>
-              <input id="tp-amount" type="number" required min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
-            </div>
-            <div className="field full">
-              <label htmlFor="tp-note">Note</label>
-              <input id="tp-note" maxLength={120} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Advance tax, 1st quarter" />
-            </div>
-            <button className="btn btn-primary">Save payment</button>
-          </div>
-        </form>
-      </Sheet>
+      <EditorSheet open={form.open} title="Record a tax payment" submit="Save payment" onSubmit={addPayment} onClose={form.close}>
+        <Field label="Date">
+          <input type="date" required {...form.bind("paidOn")} />
+        </Field>
+        <Field label="Amount">
+          <input type="number" required min="0.01" step="0.01" {...form.bind("amount")} />
+        </Field>
+        <Field label="Note" className="full">
+          <input maxLength={120} {...form.bind("note")} placeholder="e.g. Advance tax, 1st quarter" />
+        </Field>
+      </EditorSheet>
     </>
   );
 }

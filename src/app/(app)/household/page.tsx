@@ -1,9 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { Field } from "@/components/form";
 import { useToast } from "@/components/Toast";
 import { api } from "@/lib/api";
 import { useSpace } from "@/lib/space";
+import { useAction } from "@/lib/useAction";
 
 export default function HouseholdPage() {
   const toast = useToast();
@@ -11,29 +13,16 @@ export default function HouseholdPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [link, setLink] = useState("");
-  const [busy, setBusy] = useState(false);
   const [confirmLeave, setConfirmLeave] = useState(false);
 
-  async function run<T>(fn: () => Promise<T>, ok?: string) {
-    setBusy(true);
-    try {
-      const r = await fn();
-      if (ok) toast.success(ok, { category: "household" });
-      return r;
-    } catch (e) {
-      toast.error((e as Error).message);
-      return undefined;
-    } finally {
-      setBusy(false);
-    }
-  }
+  const { run, busy } = useAction(undefined, "household");
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
     const r = await run(() => api<{ id: string }>("/households", { method: "POST", body: { name } }), "Household created");
     if (r) {
       await reload();
-      setSpace(r.id);
+      setSpace(r.value.id);
     }
   }
 
@@ -41,9 +30,9 @@ export default function HouseholdPage() {
     e.preventDefault();
     const r = await run(() => api<{ link: string; emailed: boolean }>("/households/invites", { method: "POST", body: { email } }));
     if (!r) return;
-    setLink(r.link);
+    setLink(r.value.link);
     setEmail("");
-    toast.success(r.emailed ? "Invitation emailed" : "Invitation created. Share the link below.", { category: "household" });
+    toast.success(r.value.emailed ? "Invitation emailed" : "Invitation created. Share the link below.", { category: "household" });
     reload();
   }
 
@@ -68,10 +57,9 @@ export default function HouseholdPage() {
             Members share transactions, categories, income sources, budgets and recurring items. You can switch between your personal space and the household at any time. Stocks, net worth, tax and alerts always stay private. Up to 6 people.
           </p>
           <div className="row">
-            <div className="field">
-              <label>Household name</label>
+            <Field label="Household name">
               <input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Our home" />
-            </div>
+            </Field>
             <button className="btn btn-primary" disabled={busy}>
               Create household
             </button>
@@ -124,10 +112,9 @@ export default function HouseholdPage() {
           <form className="sec" onSubmit={invite}>
             <h2 className="sec-title">Invite someone</h2>
             <div className="row">
-              <div className="field">
-                <label>Their email (the one they sign up with)</label>
+              <Field label="Their email (the one they sign up with)">
                 <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-              </div>
+              </Field>
               <button className="btn btn-primary" disabled={busy}>
                 Send invitation
               </button>
@@ -191,7 +178,7 @@ export default function HouseholdPage() {
               disabled={busy}
               onClick={async () => {
                 const only = household.members.length === 1;
-                await run(() => api(`/households/me${only ? "?delete_data=true" : ""}`, { method: "DELETE" }), "You left the household");
+                if (!(await run(() => api(`/households/me${only ? "?delete_data=true" : ""}`, { method: "DELETE" }), "You left the household"))) return;
                 setSpace("personal");
                 await reload();
                 setConfirmLeave(false);

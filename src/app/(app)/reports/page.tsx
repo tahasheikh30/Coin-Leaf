@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import Meter from "@/components/Meter";
 import Tabs from "@/components/Tabs";
 import YearReport from "@/components/YearReport";
@@ -10,6 +10,7 @@ import { useToast } from "@/components/Toast";
 import { api, downloadFile } from "@/lib/api";
 import { money, monthKey, shortDate } from "@/lib/format";
 import type { Features, MonthlyReport, Profile } from "@/lib/types";
+import { useData } from "@/lib/useData";
 
 const shift = (key: string, by: number) => {
   const [y, m] = key.split("-").map(Number);
@@ -46,28 +47,12 @@ function MonthReport() {
   const toast = useToast();
   const thisMonth = monthKey(new Date());
   const [month, setMonth] = useState(thisMonth);
-  const [report, setReport] = useState<MonthlyReport | null>(null);
-  const [error, setError] = useState("");
-  const [features, setFeatures] = useState<Features | null>(null);
+  const { data: report, error } = useData<MonthlyReport>(`/reports/monthly?month=${month}`);
+  const { data: features } = useData<Features>("/features");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const load = useCallback(async () => {
-    setError("");
-    try {
-      setReport(await api<MonthlyReport>(`/reports/monthly?month=${month}`));
-    } catch (e) {
-      setReport(null);
-      setError((e as Error).message);
-    }
-  }, [month]);
-
   useEffect(() => {
-    load();
-  }, [load]);
-
-  useEffect(() => {
-    api<Features>("/features").then(setFeatures).catch(() => {});
     api<Profile>("/profile").then(setProfile).catch(() => {});
   }, []);
 

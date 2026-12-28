@@ -41,11 +41,3 @@ export function searchPath(f: Filters, month: string, offset: number, limit: num
   if (offset) p.set("offset", String(offset));
   return `/transactions/search?${p.toString()}`;
 }
-
-// A short description of what is being searched, for the result line.
-export function describeFilters(f: Filters): string {
-  const bits: string[] = [];
-  if (f.q.trim()) bits.push(`"${f.q.trim()}"`);
-  if (f.tags.length) bits.push(f.tags.map((t) => `#${t}`).join(" "));
-  return bits.join(" ");
-}

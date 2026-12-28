@@ -12,8 +12,9 @@ vi.mock("@/lib/useUserId", () => ({ useUserId: () => "u1" }));
 
 import DashboardGoals from "@/components/DashboardGoals";
 import MoveMoney from "@/components/MoveMoney";
-import QuickAdd from "@/components/QuickAdd";
-import { SavingsSplitFields, useSavingsSplit } from "@/components/SavingsSplit";
+import QuickAdd from "@/components/transactions/QuickAdd";
+import QuickAddSheet from "@/components/transactions/QuickAddSheet";
+import { SavingsSplitFields, useSavingsSplit } from "@/components/transactions/SavingsSplit";
 
 const asset = (n: number, kind: string, name: string, amount: number | null) => ({ id: uid(n), kind, name, amount });
 const ASSETS = [asset(1, "cash", "Bank", 50000), asset(2, "mutual_fund", "Meezan Fund", 10000), asset(3, "gold", "Gold", null), asset(4, "liability", "Loan", 5000), asset(5, "other", "Bonds", 0)];
@@ -240,7 +241,7 @@ describe("QuickAdd", () => {
   const SRC = [{ id: uid(20), name: "Salary", kind: "job", expected_monthly: 1 }];
   const TX = [{ id: uid(30), type: "expense", amount: 5, occurred_on: "2026-11-01", note: "Careem", category_id: uid(11), income_source_id: null }];
   beforeEach(() => use({ "/assets": ASSETS, "/categories": CATS, "/income-sources": SRC, "/transactions": TX }));
-  const openIt = async () => { renderApp(<QuickAdd />); await userEvent.click(screen.getByRole("button", { name: "Add a transaction" })); await screen.findByRole("button", { name: "Food" }); };
+  const openIt = async () => { renderApp(<QuickAddSheet />); await userEvent.click(screen.getByRole("button", { name: "Add a transaction" })); await screen.findByRole("button", { name: "Food" }); };
 
   it("shows on the dashboard only, button and N shortcut alike", async () => {
     for (const path of ["/transactions", "/goals", "/budget", "/net-worth", "/settings", "/"]) {
@@ -253,24 +254,30 @@ describe("QuickAdd", () => {
     }
     nav.path = "/dashboard";
     renderApp(<QuickAdd />);
-    expect(screen.getByRole("button", { name: "Add a transaction" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Add a transaction" })).toBeInTheDocument();
   });
   it("goes away when navigating off the dashboard", async () => {
     const view = renderApp(<QuickAdd />);
-    expect(screen.getByRole("button", { name: "Add a transaction" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Add a transaction" })).toBeInTheDocument();
     nav.path = "/goals";
     view.rerender(<QuickAdd />);
     expect(screen.queryByRole("button", { name: "Add a transaction" })).toBeNull();
     nav.path = "/dashboard";
   });
+  it("opens from a home screen shortcut with the categories ready to pick", async () => {
+    window.history.replaceState(null, "", "/dashboard?add=expense");
+    renderApp(<QuickAddSheet />);
+    expect(await screen.findByRole("button", { name: "Food" })).toBeInTheDocument();
+    expect(window.location.search).toBe("");
+  });
   it("opens from the button and from the N key", async () => {
-    renderApp(<QuickAdd />);
+    renderApp(<QuickAddSheet />);
     expect(screen.queryByRole("dialog")).toBeNull();
     fireEvent.keyDown(document.body, { key: "n" });
     expect(await screen.findByRole("dialog", { name: "Add a transaction" })).toBeInTheDocument();
   });
   it("ignores N while typing, with a modifier, or when a sheet is already open", async () => {
-    renderApp(<><input aria-label="box" /><QuickAdd /></>);
+    renderApp(<><input aria-label="box" /><QuickAddSheet /></>);
     fireEvent.keyDown(screen.getByLabelText("box"), { key: "n" });
     fireEvent.keyDown(document.body, { key: "n", ctrlKey: true });
     fireEvent.keyDown(document.body, { key: "n", metaKey: true });
@@ -303,14 +310,14 @@ describe("QuickAdd", () => {
   });
   it("opens straight to the form from a home screen shortcut", async () => {
     window.history.replaceState(null, "", "/dashboard?add=income");
-    renderApp(<QuickAdd />);
+    renderApp(<QuickAddSheet />);
     expect(await screen.findByRole("dialog")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add income" })).toBeInTheDocument();
     expect(window.location.search).toBe("");
   });
   it("ignores an unknown shortcut value", async () => {
     window.history.replaceState(null, "", "/dashboard?add=nonsense");
-    renderApp(<QuickAdd />);
+    renderApp(<QuickAddSheet />);
     expect(screen.queryByRole("dialog")).toBeNull();
     window.history.replaceState(null, "", "/");
   });
@@ -398,7 +405,7 @@ describe("QuickAdd", () => {
   });
   it("explains when there are no categories yet", async () => {
     use({ "/categories": [], "/income-sources": [], "/transactions": [] });
-    renderApp(<QuickAdd />);
+    renderApp(<QuickAddSheet />);
     await userEvent.click(screen.getByRole("button", { name: "Add a transaction" }));
     expect(await screen.findByText(/No categories yet/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Earned" }));

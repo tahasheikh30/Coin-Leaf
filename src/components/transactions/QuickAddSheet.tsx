@@ -2,19 +2,19 @@
 
 import { currencySymbol } from "@/lib/currency";
 import { Plus } from "lucide-react";
-import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ADD } from "@/components/CommandPalette";
 import Sheet from "@/components/Sheet";
-import BorrowedField from "@/components/BorrowedField";
-import TagInput from "@/components/TagInput";
-import ReceiptScan from "@/components/ReceiptScan";
-import { addOrQueue, readLists, saveLists } from "@/lib/offlineQueue";
+import BorrowedField from "@/components/transactions/BorrowedField";
+import TagInput from "@/components/transactions/TagInput";
+import ReceiptScan from "@/components/transactions/ReceiptScan";
+import { readLists, saveLists } from "@/lib/offlineQueue";
 import { useUserId } from "@/lib/useUserId";
 import { useToast } from "@/components/Toast";
-import { api, uploadFile } from "@/lib/api";
-import { SavingsSplitFields, useSavingsSplit } from "@/components/SavingsSplit";
-import { money, monthKey, today } from "@/lib/format";
+import { useEntry } from "@/components/transactions/useEntry";
+import { api } from "@/lib/api";
+import { SavingsSplitFields } from "@/components/transactions/SavingsSplit";
+import { monthKey, today } from "@/lib/format";
+import { ADD_EVENT } from "@/lib/nav";
 import { useSpace } from "@/lib/space";
 import type { Category, IncomeSource, ReceiptScan as Scan, Transaction } from "@/lib/types";
 
@@ -24,48 +24,22 @@ const dayOffset = (n: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-// One button on every screen: type an amount, tap a category, done.
-// The floating add button and the N shortcut belong to the dashboard only. Other pages have their own Add buttons.
-export default function QuickAdd() {
-  return usePathname() === "/dashboard" ? <QuickAddSheet /> : null;
-}
-
-function QuickAddSheet() {
+// The floating add button and its sheet: type an amount, tap a category, done.
+export default function QuickAddSheet() {
   const toast = useToast();
   const { household, isHousehold, refresh } = useSpace();
   const userId = useUserId();
   const [open, setOpen] = useState(false);
-  const [type, setType] = useState<"expense" | "income">("expense");
+  const entry = useEntry(open);
+  const { values: v, set, isBorrowed } = entry;
+  const { type, amount, note, tags, date, borrowed } = v;
 
-  // The home screen shortcuts open the form straight away: /dashboard?add=expense or ?add=income.
-  useEffect(() => {
-    const want = new URLSearchParams(window.location.search).get("add");
-    if (want === "expense" || want === "income") {
-      setType(want);
-      setOpen(true);
-      window.history.replaceState(null, "", window.location.pathname);
-    }
-  }, []);
-  const [amount, setAmount] = useState("");
-  const [note, setNote] = useState("");
-  const [tags, setTags] = useState<string[]>([]);
-  const [date, setDate] = useState(today());
-  const [categoryId, setCategoryId] = useState("");
-  const [sourceId, setSourceId] = useState("");
-  const [borrowed, setBorrowed] = useState(false);
   const [cats, setCats] = useState<Category[]>([]);
   const [sources, setSources] = useState<IncomeSource[]>([]);
   const [recent, setRecent] = useState<Transaction[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const touchedCategory = useRef(false);
-  // The photo a scanned receipt came from. It is kept on the transaction once that is saved.
-  const [photo, setPhoto] = useState<Blob | null>(null);
-
-  // Optionally move part of a new income into savings (personal space only), split across items if wanted.
-  const isBorrowed = type === "income" && borrowed;
-  const canSave = type === "income" && !isHousehold && !borrowed;
-  const split = useSavingsSplit(open, canSave);
 
   const openSheet = useCallback(() => {
     setOpen(true);
@@ -87,14 +61,23 @@ function QuickAddSheet() {
       });
   }, [isHousehold, userId]);
 
+  // The home screen shortcuts open the form straight away: /dashboard?add=expense or ?add=income.
+  useEffect(() => {
+    const want = new URLSearchParams(window.location.search).get("add");
+    if (want !== "expense" && want !== "income") return;
+    window.history.replaceState(null, "", window.location.pathname);
+    set({ type: want });
+    openSheet();
+  }, [openSheet]);
+
   // The search box can ask for the form too.
   useEffect(() => {
     const onAdd = (e: Event) => {
-      setType((e as CustomEvent<"expense" | "income">).detail);
+      set({ type: (e as CustomEvent<"expense" | "income">).detail });
       openSheet();
     };
-    window.addEventListener(ADD, onAdd);
-    return () => window.removeEventListener(ADD, onAdd);
+    window.addEventListener(ADD_EVENT, onAdd);
+    return () => window.removeEventListener(ADD_EVENT, onAdd);
   }, [openSheet]);
 
   // Press N anywhere (outside a text box) to add something.
@@ -118,85 +101,30 @@ function QuickAddSheet() {
     return map;
   }, [recent]);
 
-  function onNote(v: string) {
-    setNote(v);
-    const hit = remembered.get(v.trim().toLowerCase());
-    if (hit && !touchedCategory.current && type === "expense") setCategoryId(hit);
-  }
-
-  function reset() {
-    setAmount("");
-    setNote("");
-    setTags([]);
-    setCategoryId("");
-    setSourceId("");
-    setBorrowed(false);
-    setDate(today());
-    setPhoto(null);
-    split.reset();
-    touchedCategory.current = false;
+  function onNote(note: string) {
+    const hit = type === "expense" && !touchedCategory.current ? remembered.get(note.trim().toLowerCase()) : undefined;
+    set({ note, ...(hit ? { categoryId: hit } : {}) });
   }
 
   function applyScan(scan: Scan, blob: Blob) {
-    setType("expense");
-    setAmount(String(scan.amount));
-    if (scan.date && scan.date <= today()) setDate(scan.date);
-    if (scan.note) setNote(scan.note);
-    if (scan.category_id) {
-      setCategoryId(scan.category_id);
-      touchedCategory.current = true;
-    }
-    setPhoto(blob);
+    entry.applyScan(scan, blob);
+    if (scan.category_id) touchedCategory.current = true;
     setError("");
   }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    const value = Number(amount);
-    if (!Number.isFinite(value) || value <= 0) return setError("Enter an amount greater than zero.");
-    const body: Record<string, unknown> = {
-      type,
-      amount: value,
-      occurred_on: date,
-      note: note.trim() || null,
-      category_id: type === "expense" && categoryId ? categoryId : null,
-      income_source_id: type === "income" && sourceId && !borrowed ? sourceId : null,
-      ...(isBorrowed ? { borrowed: true } : {}),
-      ...(tags.length ? { tags } : {}),
-    };
-    let moved = 0;
-    if (canSave) {
-      const built = split.build(value);
-      if (built && "error" in built) return setError(built.error);
-      if (built) {
-        moved = built.total;
-        body.savings = built.savings;
-      }
-    }
     setBusy(true);
     try {
-      const result = await addOrQueue<{ id?: string; savings?: { asset_name: string }[] }>(userId, body, isHousehold && household ? household.id : "personal");
-      if (result.queued) {
-        toast.success(photo ? "Saved on this device without its photo. It will sync when you are back online." : "Saved on this device. It will sync when you are back online.");
-        reset();
-        setOpen(false);
-        return;
-      }
-      const saved = result.saved;
-      const names = (saved?.savings ?? []).map((m) => m.asset_name);
-      const movedTo = names.length > 2 ? `${names.length} items` : names.join(" and ");
-      toast.success(type === "expense" ? "Expense added" : isBorrowed ? "Borrowed money added" : movedTo ? `Income added. ${money(moved)} moved to ${movedTo}` : "Income added");
-      if (photo && saved?.id) {
-        try {
-          await uploadFile(`/transactions/${saved.id}/receipt`, photo);
-        } catch (err) {
-          toast.error(`Saved, but the photo was not uploaded: ${(err as Error).message}`);
-        }
-      }
-      reset();
+      const { queued, moved, photoProblem } = await entry.save();
+      const added = type === "expense" ? "Expense added" : isBorrowed ? "Borrowed money added" : `Income added${moved && `. ${moved}`}`;
+      toast.success(queued ? `Saved on this device${hasPhoto ? " without its photo" : ""}. It will sync when you are back online.` : added);
+      if (photoProblem) toast.error(photoProblem);
+      entry.reset();
+      touchedCategory.current = false;
       setOpen(false);
-      refresh();
+      if (!queued) refresh();
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -204,14 +132,16 @@ function QuickAddSheet() {
     }
   }
 
+  const hasPhoto = !!v.photo.file;
   const options = type === "expense" ? cats : sources;
-  const selected = type === "expense" ? categoryId : sourceId;
-  const select = (id: string) => {
-    if (type === "expense") {
-      touchedCategory.current = true;
-      setCategoryId(id === categoryId ? "" : id);
-    } else setSourceId(id === sourceId ? "" : id);
-  };
+  const selected = type === "expense" ? v.categoryId : v.sourceId;
+  const setDate = (d: string) => set({ date: d });
+  // Tapping the chosen one again clears it.
+  function select(id: string) {
+    const next = id === selected ? "" : id;
+    if (type === "expense") touchedCategory.current = true;
+    set(type === "expense" ? { categoryId: next } : { sourceId: next });
+  }
 
   return (
     <>
@@ -223,29 +153,29 @@ function QuickAddSheet() {
         <form className="qa" onSubmit={submit}>
           <div className="qa-type" role="group" aria-label="Type">
             {(["expense", "income"] as const).map((t) => (
-              <button key={t} type="button" className={`${type === t ? "on" : ""} ${t}`} aria-pressed={type === t} onClick={() => setType(t)}>
+              <button key={t} type="button" className={`${type === t ? "on" : ""} ${t}`} aria-pressed={type === t} onClick={() => set({ type: t })}>
                 {t === "expense" ? "Spent" : "Earned"}
               </button>
             ))}
           </div>
 
-          {type === "expense" && <ReceiptScan onScanned={applyScan} onError={(m) => setError(m)} />}
-          {photo && type === "expense" && (
+          {type === "expense" && <ReceiptScan onScanned={applyScan} onError={setError} />}
+          {hasPhoto && type === "expense" && (
             <p className="muted fs-sm scan-kept" role="status">
               Filled in from your receipt. Check it, then save. The photo will be kept with this expense.{" "}
-              <button type="button" className="link link-btn" onClick={() => setPhoto(null)}>Remove</button>
+              <button type="button" className="link link-btn" onClick={() => set({ photo: { file: null, remove: false } })}>Remove</button>
             </p>
           )}
 
           <label className="qa-amount">
             <span className="qa-currency">{currencySymbol()}</span>
-            <input inputMode="decimal" type="number" min="0.01" step="any" placeholder="0" value={amount} onChange={(e) => setAmount(e.target.value)} aria-label="Amount" required />
+            <input inputMode="decimal" type="number" min="0.01" step="any" placeholder="0" value={amount} onChange={(e) => set({ amount: e.target.value })} aria-label="Amount" required />
           </label>
 
           <input className="qa-note" maxLength={200} placeholder={type === "expense" ? "What was it? e.g. Careem" : "Where did it come from?"} value={note} onChange={(e) => onNote(e.target.value)} aria-label="Note" />
-          <TagInput value={tags} onChange={setTags} />
+          <TagInput value={tags} onChange={(t) => set({ tags: t })} />
 
-          {type === "income" && <BorrowedField checked={borrowed} onChange={setBorrowed} />}
+          {type === "income" && <BorrowedField checked={borrowed} onChange={(b) => set({ borrowed: b })} />}
 
           {!isBorrowed && (
           <div className="qa-block">
@@ -282,7 +212,7 @@ function QuickAddSheet() {
             </div>
           </div>
 
-          {canSave && <SavingsSplitFields s={split} income={amount} />}
+          {entry.canSplit && <SavingsSplitFields s={entry.split} income={amount} />}
 
           {error && <div className="error">{error}</div>}
           <button className={`btn btn-block qa-submit ${type}`} disabled={busy}>

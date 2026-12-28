@@ -2,11 +2,11 @@
 
 import dynamic from "next/dynamic";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ShareList } from "@/components/Breakdown";
-import { api, peek } from "@/lib/api";
 import { money, monthLabel } from "@/lib/format";
 import type { YearlyReport } from "@/lib/types";
+import { useData } from "@/lib/useData";
 
 const MonthlyChart = dynamic(() => import("@/components/DashboardCharts").then((m) => m.MonthlyChart), { ssr: false, loading: () => <div className="skeleton skeleton-chart" aria-hidden="true" /> });
 const longMonth = (key: string) => new Date(`${key}-01T00:00:00`).toLocaleDateString("en", { month: "long" });
@@ -16,24 +16,7 @@ const FIRST_YEAR = 2020;
 export default function YearReport() {
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(thisYear);
-  const path = `/reports/yearly?year=${year}`;
-  const [report, setReport] = useState<YearlyReport | null>(() => peek<YearlyReport>(path) ?? null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let live = true;
-    setError("");
-    api<YearlyReport>(path)
-      .then((r) => live && setReport(r))
-      .catch((e) => {
-        if (!live) return;
-        setReport(null);
-        setError((e as Error).message);
-      });
-    return () => {
-      live = false;
-    };
-  }, [path]);
+  const { data: report, error } = useData<YearlyReport>(`/reports/yearly?year=${year}`);
 
   const t = report?.totals;
   return (

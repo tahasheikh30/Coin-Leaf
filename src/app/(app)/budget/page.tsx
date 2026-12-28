@@ -1,143 +1,70 @@
 "use client";
 
 import CategoryLimits from "@/components/CategoryLimits";
-import Sheet from "@/components/Sheet";
-import { Plus } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { useToast } from "@/components/Toast";
-import { api, peek } from "@/lib/api";
+import { AddButton, EditorSheet, Field, RowActions, Stat } from "@/components/form";
+import { api } from "@/lib/api";
 import { money, monthKey } from "@/lib/format";
 import type { BudgetRuleItem, BudgetSummary } from "@/lib/types";
+import { useAction } from "@/lib/useAction";
+import { useData } from "@/lib/useData";
+import { useEditor } from "@/lib/useEditor";
+
+const BASIS: Record<string, string> = { average: "your average monthly income", expected: "expected monthly income", earned: "income earned this month" };
+
+function basisOf(s: BudgetSummary) {
+  return BASIS[s.basis === "average" ? "average" : s.usingExpected ? "expected" : "earned"];
+}
 
 export default function BudgetPage() {
-  const toast = useToast();
-  const [summary, setSummary] = useState<BudgetSummary | null>(() => peek<BudgetSummary>(`/budget-rules/summary?month=${monthKey(new Date())}`) ?? null);
+  const { data: summary, error, reload } = useData<BudgetSummary>(`/budget-rules/summary?month=${monthKey(new Date())}`);
+  const { run } = useAction(reload);
+  const form = useEditor(() => ({ name: "", mode: "percent" as BudgetRuleItem["mode"], value: "" }));
+  const { name, mode, value } = form.values;
 
-  const [name, setName] = useState("");
-  const [mode, setMode] = useState<"percent" | "fixed">("percent");
-  const [value, setValue] = useState("");
-  const [error, setError] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      setSummary(await api<BudgetSummary>(`/budget-rules/summary?month=${monthKey(new Date())}`));
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  function resetForm() {
-    setFormOpen(false);
-    setEditingId(null);
-    setName("");
-    setValue("");
-    setMode("percent");
-  }
-
-  function startEdit(r: BudgetRuleItem) {
-    setEditingId(r.id);
-    setFormOpen(true);
-    setName(r.name);
-    setMode(r.mode);
-    setValue(String(r.value));
-    setError("");
-  }
-
-  async function add(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    try {
-      await api(editingId ? `/budget-rules/${editingId}` : "/budget-rules", {
-        method: editingId ? "PATCH" : "POST",
-        body: { name, mode, value: Number(value) },
-      });
-      resetForm();
-      toast.success(editingId ? "Rule updated" : "Rule added");
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  }
-
-  async function remove(id: string) {
-    try {
-      await api(`/budget-rules/${id}`, { method: "DELETE" });
-      toast.success("Rule deleted");
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
+  async function save() {
+    const editing = form.id;
+    const saved = await run(
+      () => api(editing ? `/budget-rules/${editing}` : "/budget-rules", { method: editing ? "PATCH" : "POST", body: { name, mode, value: Number(value) } }),
+      editing ? "Rule updated" : "Rule added"
+    );
+    if (saved) form.close();
   }
 
   return (
     <>
       <div className="page-head">
         <h1>Budget</h1>
-        <button className="btn btn-accent" onClick={() => { resetForm(); setFormOpen(true); }}>
-          <Plus size={16} aria-hidden="true" /> Add
-        </button>
+        <AddButton onClick={() => form.add()} />
         {summary && (
           <span className="muted">
-            Based on {summary.basis === "average" ? "your average monthly income" : summary.usingExpected ? "expected monthly income" : "income earned this month"}: {money(summary.base)}
+            Based on {basisOf(summary)}: {money(summary.base)}
             {!!summary.borrowed && `. Borrowed ${money(summary.borrowed)} is spendable and left out of the rules`}
           </span>
         )}
       </div>
 
-      <Sheet open={formOpen} onClose={resetForm} title={editingId ? "Edit rule" : "Set money aside"}>
-<form className="sheet-form" onSubmit={add}>
-        {error && <div className="error">{error}</div>}
-        <div className="row">
-          <div className="field">
-            <label>Name</label>
-            <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Savings" />
-          </div>
-          <div className="field">
-            <label>How</label>
-            <select value={mode} onChange={(e) => setMode(e.target.value as "percent" | "fixed")}>
-              <option value="percent">Percent of income</option>
-              <option value="fixed">Fixed amount</option>
-            </select>
-          </div>
-          <div className="field">
-            <label>{mode === "percent" ? "Percent" : "Amount"}</label>
-            <input type="number" required min="0.01" step="0.01" value={value} onChange={(e) => setValue(e.target.value)} />
-          </div>
-          <button className="btn btn-primary">{editingId ? "Save" : "Add rule"}</button>
-          {editingId && (
-            <button type="button" className="btn btn-ghost" onClick={resetForm}>
-              Cancel
-            </button>
-          )}
-        </div>
-      </form>
-</Sheet>
+      <EditorSheet open={form.open} editing={!!form.id} title={form.id ? "Edit rule" : "Set money aside"} submit="Add rule" onSubmit={save} onClose={form.close} error={error}>
+        <Field label="Name">
+          <input required {...form.bind("name")} placeholder="e.g. Savings" />
+        </Field>
+        <Field label="How">
+          <select {...form.bind("mode")}>
+            <option value="percent">Percent of income</option>
+            <option value="fixed">Fixed amount</option>
+          </select>
+        </Field>
+        <Field label={mode === "percent" ? "Percent" : "Amount"}>
+          <input type="number" required min="0.01" step="0.01" {...form.bind("value")} />
+        </Field>
+      </EditorSheet>
 
       {summary && (
         <>
           <div className="grid grid-4 mb-16">
-            <div className="card">
-              <div className="stat-label">Income</div>
-              <div className="stat-value">{money(summary.base)}</div>
-            </div>
-            <div className="card">
-              <div className="stat-label">Set aside{summary.taxSetAside ? ` (plus ${money(summary.taxSetAside)} tax)` : ""}</div>
-              <div className="stat-value">{money(summary.allocated)}</div>
-            </div>
-            <div className="card">
-              <div className="stat-label">Spending budget</div>
-              <div className={`stat-value ${summary.spendable < 0 ? "neg" : ""}`}>{money(summary.spendable)}</div>
-            </div>
-            <div className="card">
-              <div className="stat-label">Left after spending</div>
-              <div className={`stat-value ${summary.remaining < 0 ? "neg" : "pos"}`}>{money(summary.remaining)}</div>
-            </div>
+            <Stat label="Income">{money(summary.base)}</Stat>
+            <Stat label={`Set aside${summary.taxSetAside ? ` (plus ${money(summary.taxSetAside)} tax)` : ""}`}>{money(summary.allocated)}</Stat>
+            <Stat label="Spending budget" tone={summary.spendable < 0 ? "neg" : ""}>{money(summary.spendable)}</Stat>
+            <Stat label="Left after spending" tone={summary.remaining < 0 ? "neg" : "pos"}>{money(summary.remaining)}</Stat>
           </div>
           {summary.movedToSavings ? <p className="muted fs-sm">{summary.movedToSavings > 0 ? `Includes ${money(summary.movedToSavings)} moved to savings this month.` : `Includes ${money(-summary.movedToSavings)} taken back out of savings this month.`}</p> : null}
 
@@ -162,14 +89,7 @@ export default function BudgetPage() {
                         <span className="badge">{r.mode === "percent" ? `${Number(r.value)}%` : "Fixed"}</span>
                       </td>
                       <td data-label="This month" className="text-right">{money(r.amount)}</td>
-                      <td className="text-right nowrap cell-actions">
-                        <button className="btn btn-ghost btn-small" onClick={() => startEdit(r)}>
-                          Edit
-                        </button>
-                        <button className="btn btn-danger" onClick={() => remove(r.id)}>
-                          Delete
-                        </button>
-                      </td>
+                      <RowActions onEdit={() => form.edit(r.id, { name: r.name, mode: r.mode, value: String(r.value) })} onDelete={() => run(() => api(`/budget-rules/${r.id}`, { method: "DELETE" }), "Rule deleted")} />
                     </tr>
                   ))}
                 </tbody>

@@ -1,137 +1,53 @@
 "use client";
 
-import Sheet from "@/components/Sheet";
-import { Plus } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { useToast } from "@/components/Toast";
-import { api, peek } from "@/lib/api";
+import { AddButton, EditorSheet, Field, RowActions } from "@/components/form";
+import { api } from "@/lib/api";
 import { money } from "@/lib/format";
-import type { HoldingItem, Portfolio } from "@/lib/types";
+import type { Portfolio } from "@/lib/types";
+import { useAction } from "@/lib/useAction";
+import { useData } from "@/lib/useData";
+import { optionalNumber, textOf, useEditor } from "@/lib/useEditor";
 
 export default function HoldingsPanel() {
-  const toast = useToast();
-  const [data, setData] = useState<Portfolio | null>(() => peek<Portfolio>("/holdings") ?? null);
-  const [refreshing, setRefreshing] = useState(false);
-
-  const [symbol, setSymbol] = useState("");
-  const [shares, setShares] = useState("");
-  const [buy, setBuy] = useState("");
-  const [manual, setManual] = useState("");
-  const [error, setError] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-
-  const load = useCallback(async () => {
-    setRefreshing(true);
-    try {
-      setData(await api<Portfolio>("/holdings"));
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setRefreshing(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  function resetForm() {
-    setFormOpen(false);
-    setEditingId(null);
-    setSymbol("");
-    setShares("");
-    setBuy("");
-    setManual("");
-  }
-
-  function startEdit(h: HoldingItem) {
-    setEditingId(h.id);
-    setFormOpen(true);
-    setSymbol(h.symbol);
-    setShares(String(h.shares));
-    setBuy(h.avg_buy_price != null ? String(h.avg_buy_price) : "");
-    setManual(h.manual_price != null ? String(h.manual_price) : "");
-    setError("");
-  }
-
-  async function add(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    try {
-      await api(editingId ? `/holdings/${editingId}` : "/holdings", {
-        method: editingId ? "PATCH" : "POST",
-        body: {
-          symbol,
-          shares: Number(shares),
-          avg_buy_price: buy ? Number(buy) : null,
-          manual_price: manual ? Number(manual) : null,
-        },
-      });
-      resetForm();
-      toast.success(editingId ? "Holding updated" : "Holding added");
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  }
-
-  async function remove(id: string) {
-    try {
-      await api(`/holdings/${id}`, { method: "DELETE" });
-      toast.success("Holding deleted");
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  }
-
+  const { data, error, loading, reload } = useData<Portfolio>("/holdings");
+  const { run } = useAction(reload);
+  const form = useEditor(() => ({ symbol: "", shares: "", buy: "", manual: "" }));
   const rows = data?.holdings ?? [];
+
+  async function save() {
+    const { id, values: v } = form;
+    const body = { symbol: v.symbol, shares: Number(v.shares), avg_buy_price: optionalNumber(v.buy), manual_price: optionalNumber(v.manual) };
+    const saved = await run(() => api(id ? `/holdings/${id}` : "/holdings", { method: id ? "PATCH" : "POST", body }), id ? "Holding updated" : "Holding added");
+    if (saved) form.close();
+  }
 
   return (
     <>
       <div className="page-head">
         <h2 className="panel-title">Holdings</h2>
-        <button className="btn btn-accent" onClick={() => { resetForm(); setFormOpen(true); }}>
-          <Plus size={16} aria-hidden="true" /> Add
-        </button>
+        <AddButton onClick={() => form.add()} />
         <div className="flex-center-gap">
           {data && <span className="muted">Updated {new Date(data.fetchedAt).toLocaleTimeString()}</span>}
-          <button className="btn btn-ghost" disabled={refreshing} onClick={load}>
-            {refreshing ? "Refreshing..." : "Refresh prices"}
+          <button className="btn btn-ghost" disabled={loading} onClick={reload}>
+            {loading ? "Refreshing..." : "Refresh prices"}
           </button>
         </div>
       </div>
 
-      <Sheet open={formOpen} onClose={resetForm} title={editingId ? "Edit holding" : "Add a holding"}>
-<form className="sheet-form" onSubmit={add}>
-        {error && <div className="error">{error}</div>}
-        <div className="row">
-          <div className="field">
-            <label>PSX symbol</label>
-            <input required value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="e.g. HUBC" />
-          </div>
-          <div className="field">
-            <label>Shares</label>
-            <input type="number" required min="0.0001" step="any" value={shares} onChange={(e) => setShares(e.target.value)} />
-          </div>
-          <div className="field">
-            <label>Avg buy price</label>
-            <input type="number" min="0" step="0.01" value={buy} onChange={(e) => setBuy(e.target.value)} />
-          </div>
-          <div className="field">
-            <label>Manual price (fallback)</label>
-            <input type="number" min="0" step="0.01" value={manual} onChange={(e) => setManual(e.target.value)} />
-          </div>
-          <button className="btn btn-primary">{editingId ? "Save" : "Add"}</button>
-          {editingId && (
-            <button type="button" className="btn btn-ghost" onClick={resetForm}>
-              Cancel
-            </button>
-          )}
-        </div>
-      </form>
-</Sheet>
+      <EditorSheet open={form.open} editing={!!form.id} title={form.id ? "Edit holding" : "Add a holding"} submit="Add" onSubmit={save} onClose={form.close} error={error}>
+        <Field label="PSX symbol">
+          <input required {...form.bind("symbol")} placeholder="e.g. HUBC" />
+        </Field>
+        <Field label="Shares">
+          <input type="number" required min="0.0001" step="any" {...form.bind("shares")} />
+        </Field>
+        <Field label="Avg buy price">
+          <input type="number" min="0" step="0.01" {...form.bind("buy")} />
+        </Field>
+        <Field label="Manual price (fallback)">
+          <input type="number" min="0" step="0.01" {...form.bind("manual")} />
+        </Field>
+      </EditorSheet>
 
       <div className="hero-plate">
         <p className="hero-kicker">Portfolio value</p>
@@ -182,14 +98,10 @@ export default function HoldingsPanel() {
                   <td data-label="Gain / loss" className={`text-right ${h.pnl != null && h.pnl < 0 ? "neg" : "pos"}`}>
                     {h.pnl != null ? money(h.pnl) : "-"}
                   </td>
-                  <td className="text-right nowrap cell-actions">
-                    <button className="btn btn-ghost btn-small" onClick={() => startEdit(h)}>
-                      Edit
-                    </button>
-                    <button className="btn btn-danger" onClick={() => remove(h.id)}>
-                      Delete
-                    </button>
-                  </td>
+                  <RowActions
+                    onEdit={() => form.edit(h.id, { symbol: h.symbol, shares: String(h.shares), buy: textOf(h.avg_buy_price), manual: textOf(h.manual_price) })}
+                    onDelete={() => run(() => api(`/holdings/${h.id}`, { method: "DELETE" }), "Holding deleted")}
+                  />
                 </tr>
               ))}
             </tbody>

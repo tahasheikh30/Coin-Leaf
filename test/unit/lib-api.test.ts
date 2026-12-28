@@ -225,3 +225,27 @@ describe("downloadFile", () => {
     await expect(m.downloadFile("/export/all.json", "x")).rejects.toMatchObject({ status: 0 });
   });
 });
+
+describe("answers that come back late", () => {
+  const later = () => { let done!: (v: unknown) => void; const p = new Promise((r) => { done = r; }); return { p, done }; };
+  it("does not keep numbers that were asked for before a change", async () => {
+    const slow = later();
+    fetchMock.mockReturnValueOnce(slow.p);
+    const old = m.api("/things");
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await m.api("/things", { method: "POST", body: {} });
+    slow.done(reply(200, { total: "old" }));
+    expect(await old).toEqual({ total: "old" });
+    expect(m.peek("/things")).toBeUndefined();
+  });
+  it("does not file one space's answer under another", async () => {
+    const slow = later();
+    fetchMock.mockReturnValueOnce(slow.p);
+    const personal = m.api("/categories");
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    m.setApiSpace("00000000-0000-4000-8000-0000000000aa");
+    slow.done(reply(200, ["mine"]));
+    await personal;
+    expect(m.peek("/categories")).toBeUndefined();
+  });
+});

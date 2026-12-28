@@ -30,3 +30,6 @@ export const EXTERNAL_LINKS = [
   { href: "https://www.fbr.gov.pk", label: "FBR", note: "Tax rules and filing" },
   { href: "https://github.com/tahasheikh30/Coin-Leaf", label: "Source on GitHub", note: "How CoinLeaf is built" },
 ];
+
+// Asks the dashboard to open its add form. The detail says for what: "expense" or "income".
+export const ADD_EVENT = "coinleaf:add";

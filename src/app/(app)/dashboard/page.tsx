@@ -2,16 +2,18 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Breakdown from "@/components/Breakdown";
 import ComingUp from "@/components/ComingUp";
 import DashboardGoals from "@/components/DashboardGoals";
 import MonthCoin from "@/components/MonthCoin";
 import MoveMoney from "@/components/MoveMoney";
-import { api, peek } from "@/lib/api";
 import { money, monthKey, monthLabel, shortDate } from "@/lib/format";
 import { useSpace } from "@/lib/space";
 import type { DashboardData, Profile, Transaction } from "@/lib/types";
+import { useData } from "@/lib/useData";
+
+const NONE: Transaction[] = [];
 
 const chartFallback = () => <div className="skeleton skeleton-chart" aria-hidden="true" />;
 const MonthlyChart = dynamic(() => import("@/components/DashboardCharts").then((m) => m.MonthlyChart), { ssr: false, loading: chartFallback });
@@ -24,24 +26,11 @@ function greeting(name: string | null) {
 
 export default function DashboardPage() {
   const month = monthKey(new Date());
-  const path = `/dashboard?month=${month}`;
-  const txPath = `/transactions?month=${month}`;
-  // Show the last answer straight away if there is one, then refresh it in the background.
-  const [data, setData] = useState<DashboardData | null>(() => peek<DashboardData>(path) ?? null);
-  const [txs, setTxs] = useState<Transaction[]>(() => peek<Transaction[]>(txPath) ?? []);
-  const [profile, setProfile] = useState<Profile | null>(() => peek<Profile>("/profile") ?? null);
-  const [error, setError] = useState("");
+  const { data, error, reload } = useData<DashboardData>(`/dashboard?month=${month}`);
+  const { data: txs = NONE } = useData<Transaction[]>(`/transactions?month=${month}`);
+  const { data: profile } = useData<Profile>("/profile");
   const { isHousehold } = useSpace();
   const [moving, setMoving] = useState(false);
-
-  const refresh = useCallback(() => {
-    api<DashboardData>(path).then(setData).catch((e) => setError(e.message));
-    api<Transaction[]>(txPath).then(setTxs).catch(() => {});
-    api<Profile>("/profile").then(setProfile).catch(() => {});
-  }, [path, txPath]);
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
 
   const now = new Date();
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
@@ -151,7 +140,7 @@ export default function DashboardPage() {
         </dl>
       </section>
 
-      <MoveMoney open={moving} onClose={() => setMoving(false)} onDone={refresh} />
+      <MoveMoney open={moving} onClose={() => setMoving(false)} onDone={reload} />
       <DashboardGoals />
 
       <div className="split">

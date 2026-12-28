@@ -1,11 +1,11 @@
 // Zakat: 2.5% of zakatable wealth held for a lunar year, once it reaches the nisab.
 // Pure functions so the numbers can be tested on their own.
 
-export const ZAKAT_RATE = 0.025;
+const ZAKAT_RATE = 0.025;
 export const NISAB_GOLD_GRAMS = 87.48; // 7.5 tola
 export const NISAB_SILVER_GRAMS = 612.36; // 52.5 tola
 
-export const GRAMS_PER_TOLA = 11.6638038; // the tola used in Pakistan
+const GRAMS_PER_TOLA = 11.6638038; // the tola used in Pakistan
 
 export type NisabBasis = "gold" | "silver";
 

@@ -43,7 +43,7 @@ export type BudgetSummary = {
   rules: BudgetRuleItem[];
 };
 
-export type HoldingItem = {
+type HoldingItem = {
   id: string;
   symbol: string;
   shares: number;
@@ -276,7 +276,7 @@ export type CategoryBudgetLine = {
 
 export type BudgetNotice = { budget_id: string; month: string; level: 80 | 100; spent: number; limit?: number; category_name?: string; created_at: string };
 
-export type ReportCategory = { name: string; current: number; previous: number; change: number; changePct: number | null };
+type ReportCategory = { name: string; current: number; previous: number; change: number; changePct: number | null };
 
 export type MonthlyReport = {
   month: string;

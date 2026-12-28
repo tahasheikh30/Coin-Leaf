@@ -1,141 +1,53 @@
 "use client";
 
-import Sheet from "@/components/Sheet";
-import { Plus } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { useToast } from "@/components/Toast";
-import { api, peek } from "@/lib/api";
+import { useEffect, useState } from "react";
+import { AddButton, EditorSheet, Field, LinkField, linksOf, options, RowActions } from "@/components/form";
+import { api } from "@/lib/api";
 import { longDate, money, nextMonthly, shortDate, today } from "@/lib/format";
 import { FREQUENCY_LABEL, type Category, type IncomeSource, type RecurringItem, type RepeatSuggestion } from "@/lib/types";
+import { useAction } from "@/lib/useAction";
+import { useData } from "@/lib/useData";
+import { textOf, useEditor } from "@/lib/useEditor";
+
+const blank = () => ({ type: "expense" as RecurringItem["type"], amount: "", frequency: "monthly" as RecurringItem["frequency"], start: today(), end: "", note: "", categoryId: "", sourceId: "" });
 
 export default function RecurringPage() {
+  const { data, error, reload } = useData<RecurringItem[]>("/recurring");
+  const items = data ?? [];
+  const { data: cats = [] } = useData<Category[]>("/categories");
+  const { data: sources = [] } = useData<IncomeSource[]>("/income-sources");
   const [suggestions, setSuggestions] = useState<RepeatSuggestion[]>([]);
-  const toast = useToast();
-  const [items, setItems] = useState<RecurringItem[]>(() => peek<RecurringItem[]>("/recurring") ?? []);
-  const [cats, setCats] = useState<Category[]>(() => peek<Category[]>("/categories") ?? []);
-  const [sources, setSources] = useState<IncomeSource[]>(() => peek<IncomeSource[]>("/income-sources") ?? []);
+  const { run } = useAction(reload);
+  const form = useEditor(blank);
+  const { type } = form.values;
 
-  const [type, setType] = useState<"income" | "expense">("expense");
-  const [amount, setAmount] = useState("");
-  const [frequency, setFrequency] = useState<RecurringItem["frequency"]>("monthly");
-  const [start, setStart] = useState(today());
-  const [end, setEnd] = useState("");
-  const [note, setNote] = useState("");
-  const [categoryId, setCategoryId] = useState("");
-  const [sourceId, setSourceId] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [error, setError] = useState("");
-
-  const load = useCallback(async () => {
-    try {
-      const [r, c, s] = await Promise.all([
-        api<RecurringItem[]>("/recurring"),
-        api<Category[]>("/categories"),
-        api<IncomeSource[]>("/income-sources"),
-      ]);
-      setItems(r);
-      setCats(c);
-      setSources(s);
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
   // Offered, never added without asking. Not worth an error message if it fails.
   useEffect(() => {
     api<RepeatSuggestion[]>("/recurring/suggestions").then((s) => setSuggestions(Array.isArray(s) ? s : [])).catch(() => {});
-  }, [items]);
+  }, [data]);
 
-  function startFrom(s: RepeatSuggestion) {
-    resetForm();
-    setType(s.type);
-    setAmount(String(s.amount));
-    setFrequency("monthly");
-    setNote(s.note);
-    setCategoryId(s.category_id ?? "");
-    setSourceId(s.income_source_id ?? "");
-    setStart(nextMonthly(s.last_on));
-    setFormOpen(true);
+  const startFrom = (s: RepeatSuggestion) =>
+    form.add({ type: s.type, amount: String(s.amount), note: s.note, categoryId: textOf(s.category_id), sourceId: textOf(s.income_source_id), start: nextMonthly(s.last_on) });
+
+  const startEdit = (r: RecurringItem) =>
+    form.edit(r.id, { type: r.type, amount: String(r.amount), frequency: r.frequency, start: r.start_date, end: textOf(r.end_date), note: textOf(r.note), categoryId: textOf(r.category_id), sourceId: textOf(r.income_source_id) });
+
+  async function save() {
+    const { id, values: v } = form;
+    const changeable = { amount: Number(v.amount), note: v.note || null, end_date: v.end || null, ...linksOf(v) };
+    // Type, frequency and start date are fixed once created.
+    const saved = await run(
+      () => (id ? api(`/recurring/${id}`, { method: "PATCH", body: changeable }) : api("/recurring", { method: "POST", body: { type: v.type, frequency: v.frequency, start_date: v.start, ...changeable } })),
+      id ? "Repeating item updated" : "Repeating item added"
+    );
+    if (saved) form.close();
   }
 
-  function resetForm() {
-    setFormOpen(false);
-    setEditingId(null);
-    setAmount("");
-    setNote("");
-    setEnd("");
-    setCategoryId("");
-    setSourceId("");
-    setStart(today());
-  }
+  const toggle = (r: RecurringItem) => run(() => api(`/recurring/${r.id}`, { method: "PATCH", body: { active: !r.active } }), r.active ? "Paused" : "Resumed");
 
-  function startEdit(r: RecurringItem) {
-    setEditingId(r.id);
-    setFormOpen(true);
-    setType(r.type);
-    setAmount(String(r.amount));
-    setFrequency(r.frequency);
-    setStart(r.start_date);
-    setEnd(r.end_date ?? "");
-    setNote(r.note ?? "");
-    setCategoryId(r.category_id ?? "");
-    setSourceId(r.income_source_id ?? "");
-    setError("");
-  }
-
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    const links = {
-      category_id: type === "expense" && categoryId ? categoryId : null,
-      income_source_id: type === "income" && sourceId ? sourceId : null,
-    };
-    try {
-      if (editingId) {
-        // Type, frequency and start date are fixed once created.
-        await api(`/recurring/${editingId}`, {
-          method: "PATCH",
-          body: { amount: Number(amount), note: note || null, end_date: end || null, ...links },
-        });
-      } else {
-        await api("/recurring", {
-          method: "POST",
-          body: { type, amount: Number(amount), frequency, start_date: start, end_date: end || null, note: note || null, ...links },
-        });
-      }
-      resetForm();
-      toast.success(editingId ? "Repeating item updated" : "Repeating item added");
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  }
-
-  async function toggle(r: RecurringItem) {
-    try {
-      await api(`/recurring/${r.id}`, { method: "PATCH", body: { active: !r.active } });
-      toast.success(r.active ? "Paused" : "Resumed");
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  }
-
-  async function remove(id: string) {
-    if (!confirm("Stop and delete this repeating item? Entries already created stay in your transactions.")) return;
-    try {
-      await api(`/recurring/${id}`, { method: "DELETE" });
-      if (editingId === id) resetForm();
-      toast.success("Repeating item deleted");
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
+  function remove(id: string) {
+    if (confirm("Stop and delete this repeating item? Entries already created stay in your transactions.")) void run(() => api(`/recurring/${id}`, { method: "DELETE" }), "Repeating item deleted");
   }
 
   const label = (r: RecurringItem) =>
@@ -147,84 +59,46 @@ export default function RecurringPage() {
     <>
       <div className="page-head">
         <h1>Recurring</h1>
-        <button className="btn btn-accent" onClick={() => { resetForm(); setFormOpen(true); }}>
-          <Plus size={16} aria-hidden="true" /> Add
-        </button>
+        <AddButton onClick={() => form.add()} />
         <Link href="/upcoming" className="sec-link">See what is coming</Link>
       </div>
 
-      <Sheet open={formOpen} onClose={resetForm} title={editingId ? "Edit repeating item" : "Add a repeating item"}>
-<form className="sheet-form" onSubmit={save}>
-        {error && <div className="error">{error}</div>}
-        <div className="row">
-          <div className="field">
-            <label>Type</label>
-            <select value={type} disabled={!!editingId} onChange={(e) => setType(e.target.value as "income" | "expense")}>
-              <option value="expense">Bill or expense</option>
-              <option value="income">Income</option>
-            </select>
-          </div>
-          <div className="field">
-            <label>Amount</label>
-            <input type="number" required min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          </div>
-          <div className="field">
-            <label>Repeats</label>
-            <select value={frequency} disabled={!!editingId} onChange={(e) => setFrequency(e.target.value as RecurringItem["frequency"])}>
-              {Object.entries(FREQUENCY_LABEL).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label>Starts</label>
-            <input type="date" required disabled={!!editingId} value={start} onChange={(e) => setStart(e.target.value)} />
-          </div>
-          <div className="field">
-            <label>Ends (optional)</label>
-            <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
-          </div>
-          {type === "expense" ? (
-            <div className="field">
-              <label>Category</label>
-              <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                <option value="">Uncategorized</option>
-                {cats.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ) : (
-            <div className="field">
-              <label>Source</label>
-              <select value={sourceId} onChange={(e) => setSourceId(e.target.value)}>
-                <option value="">Other</option>
-                {sources.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          <div className="field">
-            <label>Note</label>
-            <input maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. House rent" />
-          </div>
-          <button className="btn btn-accent">{editingId ? "Save" : "Add"}</button>
-          {editingId && (
-            <button type="button" className="btn btn-ghost" onClick={resetForm}>
-              Cancel
-            </button>
-          )}
-        </div>
-        {!editingId && <p className="muted fs-sm mt-14">If the start date is in the past, the missed entries are added straight away.</p>}
-      </form>
-</Sheet>
+      <EditorSheet
+        open={form.open}
+        editing={!!form.id}
+        title={form.id ? "Edit repeating item" : "Add a repeating item"}
+        submit="Add"
+        accent
+        onSubmit={save}
+        onClose={form.close}
+        error={error}
+        after={!form.id && <p className="muted fs-sm mt-14">If the start date is in the past, the missed entries are added straight away.</p>}
+      >
+        <Field label="Type">
+          <select disabled={!!form.id} {...form.bind("type")}>
+            <option value="expense">Bill or expense</option>
+            <option value="income">Income</option>
+          </select>
+        </Field>
+        <Field label="Amount">
+          <input type="number" required min="0.01" step="0.01" {...form.bind("amount")} />
+        </Field>
+        <Field label="Repeats">
+          <select disabled={!!form.id} {...form.bind("frequency")}>
+            {options(FREQUENCY_LABEL)}
+          </select>
+        </Field>
+        <Field label="Starts">
+          <input type="date" required disabled={!!form.id} {...form.bind("start")} />
+        </Field>
+        <Field label="Ends (optional)">
+          <input type="date" {...form.bind("end")} />
+        </Field>
+        <LinkField type={type} cats={cats} sources={sources} categoryId={form.values.categoryId} sourceId={form.values.sourceId} onChange={form.set} />
+        <Field label="Note">
+          <input maxLength={200} {...form.bind("note")} placeholder="e.g. House rent" />
+        </Field>
+      </EditorSheet>
 
       {suggestions.length > 0 && (
         <section className="sec suggest" aria-label="Looks like it repeats">
@@ -275,17 +149,11 @@ export default function RecurringPage() {
                     {r.type === "income" ? "+" : "-"}
                     {money(Number(r.amount))}
                   </td>
-                  <td className="text-right nowrap cell-actions">
-                    <button className="btn btn-ghost btn-small" onClick={() => startEdit(r)}>
-                      Edit
-                    </button>
+                  <RowActions onEdit={() => startEdit(r)} onDelete={() => remove(r.id)}>
                     <button className="btn btn-ghost btn-small" onClick={() => toggle(r)}>
                       {r.active ? "Pause" : "Resume"}
                     </button>
-                    <button className="btn btn-danger" onClick={() => remove(r.id)}>
-                      Delete
-                    </button>
-                  </td>
+                  </RowActions>
                 </tr>
               ))}
             </tbody>

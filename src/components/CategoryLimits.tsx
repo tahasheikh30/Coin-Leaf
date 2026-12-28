@@ -1,109 +1,69 @@
 "use client";
 
 import { Plus } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect } from "react";
+import { EditorSheet, Field } from "@/components/form";
 import Meter from "@/components/Meter";
-import Sheet from "@/components/Sheet";
 import { useToast } from "@/components/Toast";
 import { api } from "@/lib/api";
-import { SPENDING_EVENT } from "@/lib/spending";
 import { money } from "@/lib/format";
+import { announceSpending, SPENDING_EVENT } from "@/lib/spending";
 import type { Category, CategoryBudgetLine } from "@/lib/types";
+import { useAction } from "@/lib/useAction";
+import { useData } from "@/lib/useData";
+import { useEditor } from "@/lib/useEditor";
 
 const TONE = { ok: "good", warn: "warn", over: "bad" } as const;
 
-export function limitText(b: Pick<CategoryBudgetLine, "level" | "remaining">) {
+function limitText(b: Pick<CategoryBudgetLine, "level" | "remaining">) {
   if (b.level === "over") return b.remaining === 0 ? "Limit reached" : `${money(-b.remaining)} over`;
   return `${money(b.remaining)} left`;
 }
 
 // A monthly limit for each category. Everything is counted by the server, so a limit means the same on every device.
 export default function CategoryLimits() {
+  const { data: status, error, loaded, reload } = useData<{ items: CategoryBudgetLine[] }>("/category-budgets/status");
+  const { data: cats = [] } = useData<Category[]>("/categories");
+  // Spending may already be past a new limit, so it is checked straight away. This page listens too, and loads again.
+  const { run } = useAction(announceSpending);
   const toast = useToast();
-  const [lines, setLines] = useState<CategoryBudgetLine[] | null>(null);
-  const [cats, setCats] = useState<Category[]>([]);
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState<CategoryBudgetLine | null>(null);
-  const [categoryId, setCategoryId] = useState("");
-  const [limit, setLimit] = useState("");
-
-  const load = useCallback(async () => {
-    try {
-      const [status, c] = await Promise.all([api<{ items: CategoryBudgetLine[] }>("/category-budgets/status"), api<Category[]>("/categories")]);
-      setLines(status.items ?? []);
-      setCats(c);
-    } catch (e) {
-      setLines((l) => l ?? []);
-      toast.error((e as Error).message);
-    }
-  }, [toast]);
+  const form = useEditor(() => ({ categoryId: "", limit: "" }));
 
   useEffect(() => {
-    load();
-    window.addEventListener(SPENDING_EVENT, load);
-    return () => window.removeEventListener(SPENDING_EVENT, load);
-  }, [load]);
+    window.addEventListener(SPENDING_EVENT, reload);
+    return () => window.removeEventListener(SPENDING_EVENT, reload);
+  }, [reload]);
 
-  const free = cats.filter((c) => !(lines ?? []).some((l) => l.category_id === c.id));
+  useEffect(() => {
+    if (error) toast.error(error);
+  }, [error, toast]);
 
-  function close() {
-    setOpen(false);
-    setEditing(null);
-    setCategoryId("");
-    setLimit("");
+  const lines = status?.items ?? [];
+  const free = cats.filter((c) => !lines.some((l) => l.category_id === c.id));
+  const editing = lines.find((l) => l.id === form.id);
+
+  async function save() {
+    const { id, values: { categoryId, limit } } = form;
+    const saved = await run(
+      () => (id ? api(`/category-budgets/${id}`, { method: "PATCH", body: { monthly_limit: Number(limit) } }) : api("/category-budgets", { method: "POST", body: { category_id: categoryId, monthly_limit: Number(limit) } })),
+      id ? "Limit updated" : "Limit added"
+    );
+    if (saved) form.close();
   }
 
-  function startAdd() {
-    close();
-    setCategoryId(free[0]?.id ?? "");
-    setOpen(true);
-  }
-
-  function startEdit(b: CategoryBudgetLine) {
-    setEditing(b);
-    setCategoryId(b.category_id);
-    setLimit(String(b.limit));
-    setOpen(true);
-  }
-
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    try {
-      await api(editing ? `/category-budgets/${editing.id}` : "/category-budgets", {
-        method: editing ? "PATCH" : "POST",
-        body: editing ? { monthly_limit: Number(limit) } : { category_id: categoryId, monthly_limit: Number(limit) },
-      });
-      toast.success(editing ? "Limit updated" : "Limit added");
-      close();
-      load();
-      // Spending may already be past the new limit.
-      window.dispatchEvent(new Event(SPENDING_EVENT));
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  }
-
-  async function remove(b: CategoryBudgetLine) {
-    try {
-      await api(`/category-budgets/${b.id}`, { method: "DELETE" });
-      toast.success("Limit removed");
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  }
+  const remove = (b: CategoryBudgetLine) => run(() => api(`/category-budgets/${b.id}`, { method: "DELETE" }), "Limit removed");
 
   return (
     <section className="sec sec-spaced" aria-labelledby="limits-title">
       <div className="sec-head">
         <h2 className="sec-title" id="limits-title">Limits by category</h2>
-        <button type="button" className="btn btn-accent btn-small" onClick={startAdd} disabled={lines !== null && free.length === 0}>
+        <button type="button" className="btn btn-accent btn-small" onClick={() => form.add({ categoryId: free[0]?.id ?? "" })} disabled={loaded && free.length === 0}>
           <Plus size={15} aria-hidden="true" /> Add a limit
         </button>
       </div>
       <p className="muted mt-0">Set the most you want to spend on a category each month. You are told at 80 percent and again at 100 percent.</p>
 
-      {lines === null ? (
+      {!loaded ? (
         <p className="muted">Loading...</p>
       ) : lines.length === 0 ? (
         <p className="empty">No limits yet. Try one for Food or Transport.</p>
@@ -125,7 +85,7 @@ export default function CategoryLimits() {
                   {limitText(b)}
                 </span>
                 <span className="cell-actions">
-                  <button type="button" className="btn btn-ghost btn-small" onClick={() => startEdit(b)} aria-label={`Edit the ${b.category_name} limit`}>Edit</button>
+                  <button type="button" className="btn btn-ghost btn-small" onClick={() => form.edit(b.id, { categoryId: b.category_id, limit: String(b.limit) })} aria-label={`Edit the ${b.category_name} limit`}>Edit</button>
                   <button type="button" className="btn btn-danger" onClick={() => remove(b)} aria-label={`Remove the ${b.category_name} limit`}>Remove</button>
                 </span>
               </div>
@@ -134,27 +94,20 @@ export default function CategoryLimits() {
         </ul>
       )}
 
-      <Sheet open={open} onClose={close} title={editing ? `${editing.category_name} limit` : "Add a limit"}>
-        <form className="sheet-form" onSubmit={save}>
-          <div className="row">
-            {!editing && (
-              <div className="field">
-                <label htmlFor="limit-cat">Category</label>
-                <select id="limit-cat" required value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                  {free.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </select>
-              </div>
-            )}
-            <div className="field">
-              <label htmlFor="limit-amount">Monthly limit</label>
-              <input id="limit-amount" type="number" required min="1" step="0.01" value={limit} onChange={(e) => setLimit(e.target.value)} />
-            </div>
-            <button className="btn btn-primary">{editing ? "Save" : "Add limit"}</button>
-          </div>
-        </form>
-      </Sheet>
+      <EditorSheet open={form.open} editing={!!form.id} cancellable={false} title={editing ? `${editing.category_name} limit` : "Add a limit"} submit="Add limit" onSubmit={save} onClose={form.close}>
+        {!form.id && (
+          <Field label="Category">
+            <select required {...form.bind("categoryId")}>
+              {free.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
+          </Field>
+        )}
+        <Field label="Monthly limit">
+          <input type="number" required min="1" step="0.01" {...form.bind("limit")} />
+        </Field>
+      </EditorSheet>
     </section>
   );
 }

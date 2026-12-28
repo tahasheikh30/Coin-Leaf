@@ -1,10 +1,10 @@
 "use client";
 
 import { RefreshCw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
-import { api, peek } from "@/lib/api";
+import { useState } from "react";
 import { money } from "@/lib/format";
 import type { MetalRate, Rates } from "@/lib/types";
+import { useData } from "@/lib/useData";
 
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" });
 
@@ -30,26 +30,8 @@ function RateCard({ title, note, rate }: { title: string; note: string; rate: Me
 }
 
 export default function RatesPage() {
-  const [rates, setRates] = useState<Rates | null>(() => peek<Rates>("/rates") ?? null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const { data: rates, error, loading, reload } = useData<Rates>("/rates");
   const [tola, setTola] = useState("1");
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      setRates(await api<Rates>("/rates"));
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   const qty = Math.max(0, Number(tola) || 0);
 
@@ -57,7 +39,7 @@ export default function RatesPage() {
     <>
       <div className="page-head">
         <h1>Gold and silver</h1>
-        <button type="button" className="btn btn-ghost btn-small" onClick={load} disabled={loading} aria-label="Refresh rates">
+        <button type="button" className="btn btn-ghost btn-small" onClick={reload} disabled={loading} aria-label="Refresh rates">
           <RefreshCw size={15} aria-hidden="true" /> {loading ? "Refreshing..." : "Refresh"}
         </button>
       </div>

@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import PersonalOnly from "@/components/PersonalOnly";
-import { api, peek } from "@/lib/api";
 import { DEFAULT_MIN_SHARE, addMonths, coversInterest, minimumsOnly, monthsLabel, plan, toDebts, type Strategy } from "@/lib/debt";
 import { longDate, money, today } from "@/lib/format";
 import type { Asset } from "@/lib/types";
+import { useData } from "@/lib/useData";
 
 export default function DebtsPage() {
   return (
@@ -17,14 +17,9 @@ export default function DebtsPage() {
 }
 
 function DebtsView() {
-  const [assets, setAssets] = useState<Asset[] | null>(() => peek<Asset[]>("/assets") ?? null);
-  const [error, setError] = useState("");
+  const { data: assets, error } = useData<Asset[]>("/assets");
   const [extra, setExtra] = useState("0");
   const [strategy, setStrategy] = useState<Strategy>("avalanche");
-
-  useEffect(() => {
-    api<Asset[]>("/assets").then(setAssets).catch((e) => setError((e as Error).message));
-  }, []);
 
   const debts = useMemo(() => toDebts(assets ?? []), [assets]);
   const extraNum = Math.max(0, Number(extra) || 0);
@@ -45,7 +40,7 @@ function DebtsView() {
         <h1>Debt payoff</h1>
       </div>
       {error && <p className="error">{error}</p>}
-      {assets === null ? (
+      {!assets ? error ? null : (
         <div className="skeleton skeleton-row" aria-hidden="true" />
       ) : debts.length === 0 ? (
         <p className="empty">

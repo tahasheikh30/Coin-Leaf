@@ -8,7 +8,6 @@
 :root {
   --bottle: #14392b;
   --wash: #dfe9d8;
-  --wash-deep: #cfdec6;
   --rail: #f3f7f0;
   --forest: #14392b;
   --forest-2: #1f5140;
@@ -30,7 +29,6 @@
   --field: #ffffff;
   --row-hover: #f6f9f4;
   --hair: #e8ede4;
-  --dot: #dfe6da;
   --stroke: #c6d2c1;
   --chart-in: #a9c3a1;
   --chart-out: #14392b;
@@ -271,7 +269,6 @@ input, select, textarea { border-radius: var(--r-control); }
 html[data-theme="dark"] {
   --bottle: #a9cfb2;
   --wash: #163428;
-  --wash-deep: #1f4434;
   --rail: #0f2019;
   --forest: #2a6049;
   --forest-2: #357558;
@@ -288,7 +285,6 @@ html[data-theme="dark"] {
   --field: #0f2019;
   --row-hover: #10231b;
   --hair: #182c22;
-  --dot: #1d3429;
   --stroke: #30493b;
   --tomato: #ea5a40;
   --tomato-dark: #ff917c;

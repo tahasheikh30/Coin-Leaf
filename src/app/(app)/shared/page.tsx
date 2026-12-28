@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { Field } from "@/components/form";
 import { useToast } from "@/components/Toast";
 import { api } from "@/lib/api";
 import { longDate, money, today } from "@/lib/format";
 import { useSpace } from "@/lib/space";
+import { useAction } from "@/lib/useAction";
+import { useData } from "@/lib/useData";
 
 type Member = { user_id: string; role: string; name: string };
 type Expense = { id: string; note: string; amount: number | string; paid_by: string; participants: string[]; occurred_on: string; created_by: string };
@@ -53,46 +56,18 @@ export default function SharedPage() {
 
 function SharedView() {
   const toast = useToast();
-  const { space } = useSpace();
-  const [data, setData] = useState<Shared | null>(null);
-  const [error, setError] = useState("");
+  const { data, error, reload } = useData<Shared>("/shared");
+  const { run, busy } = useAction(reload, "household");
   const [note, setNote] = useState("");
   const [amount, setAmount] = useState("");
-  const [paidBy, setPaidBy] = useState("");
-  const [chosen, setChosen] = useState<string[]>([]);
+  // Until something is chosen: you paid, and it is split between everyone.
+  const [payer, setPaidBy] = useState<string | null>(null);
+  const [split, setSplit] = useState<string[] | null>(null);
+  const paidBy = payer ?? data?.me ?? "";
+  const chosen = split ?? data?.members.map((m) => m.user_id) ?? [];
   const [date, setDate] = useState(today());
-  const [busy, setBusy] = useState(false);
-
-  const load = useCallback(async () => {
-    try {
-      const d = await api<Shared>("/shared");
-      setData(d);
-      setPaidBy((cur) => cur || d.me);
-      setChosen((cur) => (cur.length ? cur : d.members.map((m) => m.user_id)));
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  }, []);
-  useEffect(() => {
-    load();
-  }, [load, space]);
 
   const nameOf = (id: string) => (id === data?.me ? "You" : data?.members.find((m) => m.user_id === id)?.name || "Former member");
-
-  async function run(fn: () => Promise<unknown>, ok: string) {
-    setBusy(true);
-    try {
-      await fn();
-      toast.success(ok, { category: "household" });
-      await load();
-      return true;
-    } catch (e) {
-      toast.error((e as Error).message);
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -104,7 +79,7 @@ function SharedView() {
     }
   }
 
-  const toggle = (id: string) => setChosen((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+  const toggle = (id: string) => setSplit(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]);
 
   if (!data) return error ? <p className="error">{error}</p> : <div className="skeleton skeleton-row" aria-hidden="true" />;
   const settled = data.suggestions.length === 0;
@@ -164,28 +139,24 @@ function SharedView() {
       <form className="sec" onSubmit={add}>
         <h2 className="sec-title">Add an expense</h2>
         <div className="row">
-          <div className="field">
-            <label htmlFor="se-note">What was it for</label>
-            <input id="se-note" required maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Groceries" />
-          </div>
-          <div className="field">
-            <label htmlFor="se-amount">Amount</label>
-            <input id="se-amount" type="number" required min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="se-paid">Paid by</label>
-            <select id="se-paid" value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
+          <Field label="What was it for">
+            <input required maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Groceries" />
+          </Field>
+          <Field label="Amount">
+            <input type="number" required min="0.01" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
+          </Field>
+          <Field label="Paid by">
+            <select value={paidBy} onChange={(e) => setPaidBy(e.target.value)}>
               {data.members.map((m) => (
                 <option key={m.user_id} value={m.user_id}>
                   {nameOf(m.user_id)}
                 </option>
               ))}
             </select>
-          </div>
-          <div className="field">
-            <label htmlFor="se-date">Date</label>
-            <input id="se-date" type="date" required value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
-          </div>
+          </Field>
+          <Field label="Date">
+            <input type="date" required value={date} max={today()} onChange={(e) => setDate(e.target.value)} />
+          </Field>
         </div>
         <fieldset className="field">
           <legend>Split equally between</legend>

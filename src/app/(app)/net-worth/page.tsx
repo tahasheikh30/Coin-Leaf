@@ -1,24 +1,25 @@
 "use client";
 
-import Sheet from "@/components/Sheet";
-import { Plus } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import AssetForm, { assetBody, assetValues, blankAsset, KIND_LABEL } from "@/components/AssetForm";
+import { AddButton } from "@/components/form";
 import Meter from "@/components/Meter";
 import PersonalOnly from "@/components/PersonalOnly";
-import { useToast } from "@/components/Toast";
-import { api, peek } from "@/lib/api";
-import { money, shortDate, today } from "@/lib/format";
+import { api } from "@/lib/api";
+import { money, shortDate } from "@/lib/format";
 import { isSavingsKind } from "@/lib/savings";
 import MoveMoney from "@/components/MoveMoney";
-import type { Asset, AssetKind, NetWorth, SavingsTransfer } from "@/lib/types";
+import type { Asset, NetWorth, SavingsTransfer } from "@/lib/types";
+import { useAction } from "@/lib/useAction";
+import { useData } from "@/lib/useData";
+import { useEditor } from "@/lib/useEditor";
 
 const TrendChart = dynamic(() => import("@/components/DashboardCharts").then((m) => m.TrendChart), {
   ssr: false,
   loading: () => <div className="skeleton skeleton-chart" aria-hidden="true" />,
 });
 
-const KIND_LABEL: Record<AssetKind, string> = { cash: "Cash and bank", gold: "Gold", certificate: "Savings certificate", mutual_fund: "Mutual fund", other: "Other asset", liability: "Debt or loan" };
 const CLASS_ROWS: { key: keyof NetWorth["classes"]; label: string }[] = [
   { key: "cash", label: "Cash and bank" },
   { key: "stocks", label: "PSX stocks" },
@@ -37,131 +38,28 @@ export default function NetWorthPage() {
 }
 
 function NetWorthView() {
-  const toast = useToast();
-  const [nw, setNw] = useState<NetWorth | null>(() => peek<NetWorth>("/net-worth") ?? null);
-  const [assets, setAssets] = useState<Asset[]>(() => peek<Asset[]>("/assets") ?? []);
-  const [transfers, setTransfers] = useState<SavingsTransfer[]>(() => peek<SavingsTransfer[]>("/savings-transfers") ?? []);
-  const [loaded, setLoaded] = useState(() => peek<Asset[]>("/assets") !== undefined);
-  const [error, setError] = useState("");
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-
-  const [kind, setKind] = useState<AssetKind>("cash");
-  const [name, setName] = useState("");
-  const [amount, setAmount] = useState("");
-  const [grams, setGrams] = useState("");
-  const [karat, setKarat] = useState("22");
-  const [rate, setRate] = useState("");
-  const [annual, setAnnual] = useState("");
-  const [minPay, setMinPay] = useState("");
-  const [start, setStart] = useState(today());
-  const [maturity, setMaturity] = useState("");
-  const [payout, setPayout] = useState<"at_maturity" | "periodic">("at_maturity");
-
-  const load = useCallback(async () => {
-    try {
-      const [n, a, t] = await Promise.all([api<NetWorth>("/net-worth"), api<Asset[]>("/assets"), api<SavingsTransfer[]>("/savings-transfers")]);
-      setNw(n);
-      setAssets(a);
-      setTransfers(t);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setLoaded(true);
-    }
-  }, []);
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  function reset() {
-    setFormOpen(false);
-    setEditingId(null);
-    setName("");
-    setAmount("");
-    setGrams("");
-    setRate("");
-    setAnnual("");
-    setMinPay("");
-    setMaturity("");
-    setStart(today());
-    setPayout("at_maturity");
-  }
-
-  function startEdit(a: Asset) {
-    setEditingId(a.id);
-    setFormOpen(true);
-    setKind(a.kind);
-    setName(a.name);
-    setAmount(a.amount != null ? String(a.amount) : "");
-    setGrams(a.grams != null ? String(a.grams) : "");
-    setKarat(a.karat != null ? String(a.karat) : "22");
-    setRate(a.rate_per_tola != null ? String(a.rate_per_tola) : "");
-    setAnnual(a.annual_rate != null ? String(a.annual_rate) : "");
-    setMinPay(a.min_payment != null ? String(a.min_payment) : "");
-    setStart(a.start_date ?? today());
-    setMaturity(a.maturity_date ?? "");
-    setPayout(a.payout ?? "at_maturity");
-  }
-
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    const body: Record<string, unknown> = { kind, name };
-    if (kind === "gold") {
-      body.grams = Number(grams);
-      body.karat = Number(karat);
-      body.rate_per_tola = rate ? Number(rate) : null;
-    } else if (kind === "certificate") {
-      body.amount = Number(amount);
-      body.annual_rate = Number(annual);
-      body.start_date = start;
-      body.maturity_date = maturity || null;
-      body.payout = payout;
-    } else if (kind === "liability") {
-      body.amount = Number(amount);
-      body.annual_rate = annual ? Number(annual) : null;
-      body.min_payment = minPay ? Number(minPay) : null;
-    } else {
-      body.amount = Number(amount);
-    }
-    try {
-      if (editingId) {
-        const { kind: _k, ...rest } = body;
-        void _k;
-        await api(`/assets/${editingId}`, { method: "PATCH", body: rest });
-      } else {
-        await api("/assets", { method: "POST", body });
-      }
-      toast.success(editingId ? "Updated" : "Added");
-      reset();
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  }
-
-  async function remove(id: string) {
-    try {
-      await api(`/assets/${id}`, { method: "DELETE" });
-      toast.success("Deleted");
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
-  }
-
+  const { data: nw, error, reload: reloadTotals } = useData<NetWorth>("/net-worth");
+  const { data: assets = [], loaded, reload: reloadAssets } = useData<Asset[]>("/assets");
+  const { data: transfers = [], reload: reloadTransfers } = useData<SavingsTransfer[]>("/savings-transfers");
+  const reload = () => Promise.all([reloadTotals(), reloadAssets(), reloadTransfers()]);
+  const { run } = useAction(reload);
+  const form = useEditor(blankAsset);
   const [moveId, setMoveId] = useState<string | null>(null);
 
-  async function undoMove(t: SavingsTransfer) {
-    if (!confirm(t.direction === "out" ? "Undo this move? The amount goes back into the item and out of what you can spend." : "Undo this move? The item will lose this amount again and you can spend it.")) return;
-    try {
-      await api(`/savings-transfers/${t.id}`, { method: "DELETE" });
-      toast.success("Move undone");
-      load();
-    } catch (err) {
-      toast.error((err as Error).message);
-    }
+  async function save() {
+    const { id, values } = form;
+    const saved = await run(
+      () => (id ? api(`/assets/${id}`, { method: "PATCH", body: assetBody(values) }) : api("/assets", { method: "POST", body: { kind: values.kind, ...assetBody(values) } })),
+      id ? "Updated" : "Added"
+    );
+    if (saved) form.close();
+  }
+
+  const remove = (id: string) => run(() => api(`/assets/${id}`, { method: "DELETE" }), "Deleted");
+
+  function undoMove(t: SavingsTransfer) {
+    const what = t.direction === "out" ? "The amount goes back into the item and out of what you can spend." : "The item will lose this amount again and you can spend it.";
+    if (confirm(`Undo this move? ${what}`)) void run(() => api(`/savings-transfers/${t.id}`, { method: "DELETE" }), "Move undone");
   }
 
   const gross = nw ? CLASS_ROWS.reduce((a, r) => a + nw.classes[r.key], 0) : 0;
@@ -172,9 +70,7 @@ function NetWorthView() {
     <>
       <div className="page-head">
         <h1>Net worth</h1>
-        <button className="btn btn-accent" onClick={() => { reset(); setFormOpen(true); }}>
-          <Plus size={16} aria-hidden="true" /> Add
-        </button>
+        <AddButton onClick={() => form.add()} />
         {nw?.goldRate && (
           <span className="muted fs-sm">
             Gold today: {money(nw.goldRate.perTola24k)} per tola (24k){nw.goldRate.stale ? ", last known rate" : ""}
@@ -236,95 +132,7 @@ function NetWorthView() {
         </>
       )}
 
-      <Sheet open={formOpen} onClose={reset} title={editingId ? "Edit item" : "Add to your net worth"}>
-<form className="sheet-form" onSubmit={save}>
-        <p className="muted fs-sm mt-0">Cash in the bank, gold, savings certificates, mutual funds and debts. Your PSX stocks are included automatically from the Stocks page.</p>
-        <div className="row">
-          <div className="field">
-            <label>Type</label>
-            <select value={kind} disabled={!!editingId} onChange={(e) => setKind(e.target.value as AssetKind)}>
-              {(Object.keys(KIND_LABEL) as AssetKind[]).map((k) => (
-                <option key={k} value={k}>
-                  {KIND_LABEL[k]}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label>Name</label>
-            <input required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder={kind === "gold" ? "e.g. Wedding set" : kind === "certificate" ? "e.g. Behbood certificate" : kind === "mutual_fund" ? "e.g. Meezan Islamic Fund" : "e.g. Meezan savings"} />
-          </div>
-          {kind === "gold" ? (
-            <>
-              <div className="field">
-                <label>Weight in grams</label>
-                <input type="number" required min="0.001" step="any" value={grams} onChange={(e) => setGrams(e.target.value)} />
-              </div>
-              <div className="field">
-                <label>Karat</label>
-                <select value={karat} onChange={(e) => setKarat(e.target.value)}>
-                  {[24, 22, 21, 18].map((k) => (
-                    <option key={k} value={k}>
-                      {k}k
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="field">
-                <label>Your own 24k rate per tola (optional)</label>
-                <input type="number" min="1" step="any" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="Leave empty for the market rate" />
-              </div>
-            </>
-          ) : (
-            <div className="field">
-              <label>{kind === "certificate" ? "Amount invested" : kind === "liability" ? "Amount owed" : kind === "mutual_fund" ? "Current value of your units" : "Value"}</label>
-              <input type="number" required min="0" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
-            </div>
-          )}
-          {kind === "certificate" && (
-            <>
-              <div className="field">
-                <label>Profit rate % per year</label>
-                <input type="number" required min="0" max="100" step="0.01" value={annual} onChange={(e) => setAnnual(e.target.value)} />
-              </div>
-              <div className="field">
-                <label>Started</label>
-                <input type="date" required value={start} onChange={(e) => setStart(e.target.value)} />
-              </div>
-              <div className="field">
-                <label>Matures (optional)</label>
-                <input type="date" value={maturity} min={start} onChange={(e) => setMaturity(e.target.value)} />
-              </div>
-              <div className="field">
-                <label>Profit is paid</label>
-                <select value={payout} onChange={(e) => setPayout(e.target.value as "at_maturity" | "periodic")}>
-                  <option value="at_maturity">At the end (grows)</option>
-                  <option value="periodic">Every month (principal stays)</option>
-                </select>
-              </div>
-            </>
-          )}
-          {kind === "liability" && (
-            <>
-              <div className="field">
-                <label>Interest rate % per year (optional)</label>
-                <input type="number" min="0" max="100" step="0.01" value={annual} onChange={(e) => setAnnual(e.target.value)} />
-              </div>
-              <div className="field">
-                <label>Minimum monthly payment (optional)</label>
-                <input type="number" min="0" step="0.01" value={minPay} onChange={(e) => setMinPay(e.target.value)} />
-              </div>
-            </>
-          )}
-          <button className="btn btn-primary">{editingId ? "Save" : "Add"}</button>
-          {editingId && (
-            <button type="button" className="btn btn-ghost" onClick={reset}>
-              Cancel
-            </button>
-          )}
-        </div>
-      </form>
-</Sheet>
+      <AssetForm form={form} onSubmit={save} />
 
       <section className="sec">
         <h2 className="sec-title">Your items</h2>
@@ -358,7 +166,7 @@ function NetWorthView() {
                         Move money
                       </button>
                     )}
-                    <button className="btn btn-ghost btn-small" onClick={() => startEdit(a)}>
+                    <button className="btn btn-ghost btn-small" onClick={() => form.edit(a.id, assetValues(a))}>
                       Edit
                     </button>
                     <button className="btn btn-danger btn-small" onClick={() => remove(a.id)}>
@@ -372,7 +180,7 @@ function NetWorthView() {
         )}
       </section>
 
-      <MoveMoney open={moveId !== null} onClose={() => setMoveId(null)} assetId={moveId ?? undefined} onDone={load} />
+      <MoveMoney open={moveId !== null} onClose={() => setMoveId(null)} assetId={moveId ?? undefined} onDone={reload} />
 
       {transfers.length > 0 && (
         <section className="sec">

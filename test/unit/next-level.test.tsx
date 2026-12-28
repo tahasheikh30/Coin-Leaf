@@ -9,7 +9,8 @@ vi.mock("@/lib/api", () => ({ api: (p: string, o?: unknown) => s.impl(p, o), pee
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({ auth: { getSession: async () => ({ data: { session: null } }), signOut: s.signOut, signInWithPassword: s.signIn, mfa: { listFactors: async () => ({ data: { totp: s.factors } }), challengeAndVerify: s.challenge } } }) }));
 vi.mock("@/components/DashboardCharts", () => ({ TrendChart: ({ data }: { data: unknown[] }) => <i>{data.length} points</i>, MonthlyChart: ({ data }: { data: unknown[] }) => <i>{data.length} bars</i> }));
 
-import CommandPalette, { ADD, CommandButton } from "@/components/CommandPalette";
+import CommandPalette, { CommandButton } from "@/components/CommandPalette";
+import { ADD_EVENT } from "@/lib/nav";
 import ComingUp from "@/components/ComingUp";
 import YearReport from "@/components/YearReport";
 import Breakdown from "@/components/Breakdown";
@@ -65,12 +66,12 @@ describe("search box", () => {
     use({});
     window.history.replaceState(null, "", "/dashboard");
     const heard = vi.fn();
-    window.addEventListener(ADD, heard);
+    window.addEventListener(ADD_EVENT, heard);
     setup();
     fireEvent.keyDown(document, { key: "K", metaKey: true });
     await userEvent.click(screen.getByRole("option", { name: "Add income" }));
     await waitFor(() => expect(heard).toHaveBeenCalled());
-    window.removeEventListener(ADD, heard);
+    window.removeEventListener(ADD_EVENT, heard);
   });
   it("never opens over the PIN screen", () => {
     render(<><div className="lock-screen" /><CommandPalette /></>);

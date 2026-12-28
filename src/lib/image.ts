@@ -1,4 +1,4 @@
-export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 // Shrinks a phone photo before it is sent: the longest side is limited and it is saved as JPEG.
