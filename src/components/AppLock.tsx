@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { useRouter } from "next/navigation";
 import Logo from "@/components/Logo";
 import { readLock, removeLock, tryPin, unlockWithBiometric } from "@/lib/applock";
-import { createClient } from "@/lib/supabase/client";
+import { endSession } from "@/lib/session";
 
 export const LOCK_CHANGED = "coinleaf:lock-changed";
 export const LOCK_NOW = "coinleaf:lock-now";
@@ -68,7 +68,7 @@ export default function AppLock({ userId }: { userId: string }) {
 
   async function signOut() {
     removeLock(userId);
-    await createClient().auth.signOut();
+    await endSession();
     router.push("/login");
     router.refresh();
   }

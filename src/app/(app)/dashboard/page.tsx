@@ -3,8 +3,10 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Breakdown from "@/components/Breakdown";
+import ComingUp from "@/components/ComingUp";
 import DashboardGoals from "@/components/DashboardGoals";
-import DayStrip from "@/components/DayStrip";
+import MonthCoin from "@/components/MonthCoin";
 import MoveMoney from "@/components/MoveMoney";
 import { api, peek } from "@/lib/api";
 import { money, monthKey, monthLabel, shortDate } from "@/lib/format";
@@ -13,7 +15,6 @@ import type { DashboardData, Profile, Transaction } from "@/lib/types";
 
 const chartFallback = () => <div className="skeleton skeleton-chart" aria-hidden="true" />;
 const MonthlyChart = dynamic(() => import("@/components/DashboardCharts").then((m) => m.MonthlyChart), { ssr: false, loading: chartFallback });
-const CategoryChart = dynamic(() => import("@/components/DashboardCharts").then((m) => m.CategoryChart), { ssr: false, loading: chartFallback });
 
 function greeting(name: string | null) {
   const h = new Date().getHours();
@@ -80,7 +81,7 @@ export default function DashboardPage() {
         <span className="muted">{now.toLocaleDateString("en", { month: "long", year: "numeric" })}</span>
       </div>
 
-      <section className="hero-plate" aria-label="This month">
+      <section className="hero-plate hero-month" aria-label="This month">
         <div className="hero-top">
           <div>
             {hasIncome ? (
@@ -110,14 +111,10 @@ export default function DashboardPage() {
               </button>
             )}
           </div>
-        </div>
-
-        <div className="hero-strip">
-          <DayStrip daysInMonth={daysInMonth} today={todayN} spendByDay={spendByDay} plan={plan} />
-          <p className="hero-legend">
-            <span className="lg lg-ok" /> within plan <span className="lg lg-over" /> over plan
-            {plan != null && <span className="lg-note"> Dashed line is {money(plan)} a day.</span>}
-          </p>
+          <figure className="hero-coin">
+            <MonthCoin date={now} today={todayN} spendByDay={spendByDay} plan={plan} />
+            <figcaption>{plan != null ? `Each leaf is a day. The dashed ring is ${money(plan)}, what a day can take.` : "Each leaf is a day, as long as what you spent."}</figcaption>
+          </figure>
         </div>
 
         <dl className="hero-stats">
@@ -170,9 +167,7 @@ export default function DashboardPage() {
           {data.byCategory.length === 0 ? (
             <p className="empty">Nothing spent yet this month. Press the plus button when you do.</p>
           ) : (
-            <div className="chart-box chart-box-pie">
-              <CategoryChart data={data.byCategory} />
-            </div>
+            <Breakdown data={data.byCategory} />
           )}
         </section>
       </div>
@@ -205,6 +200,8 @@ export default function DashboardPage() {
           )}
         </section>
 
+        <div>
+        <ComingUp />
         <section className="sec">
           <h2 className="sec-title">Income this month</h2>
           {data.bySource.length === 0 ? (
@@ -220,6 +217,7 @@ export default function DashboardPage() {
             </ul>
           )}
         </section>
+        </div>
       </div>
     </>
   );

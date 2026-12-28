@@ -133,7 +133,7 @@ describe("Settings page, account tab", () => {
       use();
       renderApp(<SettingsPage />);
       await fill("oldpass", "short", "short");
-      expect(await screen.findByText("Use at least 8 characters for the new password")).toBeInTheDocument();
+      expect(await screen.findByText("Use at least 10 characters for the new password")).toBeInTheDocument();
       expect(s.signIn).not.toHaveBeenCalled();
     });
     it("rejects mismatching passwords", async () => {
@@ -148,9 +148,10 @@ describe("Settings page, account tab", () => {
       renderApp(<SettingsPage />);
       await waitFor(() => expect(screen.getByLabelText("Email")).toHaveValue("me@x.com"));
       await fill("oldpass", "longenough1", "longenough1");
-      expect(await screen.findByText("Password changed")).toBeInTheDocument();
+      expect(await screen.findByText("Password changed. Your other devices were signed out.")).toBeInTheDocument();
       expect(s.signIn).toHaveBeenCalledWith({ email: "me@x.com", password: "oldpass" });
       expect(s.updateUser).toHaveBeenCalledWith({ password: "longenough1" });
+      expect(s.signOut).toHaveBeenCalledWith({ scope: "others" });
       expect(screen.getByLabelText("Current password")).toHaveValue("");
     });
     it("stops when the current password is wrong", async () => {

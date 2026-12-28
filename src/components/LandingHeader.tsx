@@ -7,12 +7,12 @@ import Logo from "@/components/Logo";
 import ResourcesMenu from "@/components/ResourcesMenu";
 
 const LINKS = [
-  { href: "#features", label: "Features" },
-  { href: "#plan", label: "Plan ahead" },
-  { href: "#privacy", label: "Your data" },
+  { href: "#how", label: "How it works" },
+  { href: "#app", label: "The app" },
+  { href: "#pakistan", label: "PSX, gold and zakat" },
 ];
 
-// A floating pill. On phones the links fold into a menu that closes on Escape, on a link tap or a tap outside.
+// Sits flush on the page. On phones the links fold into a menu that closes on Escape, on a link tap or a tap outside.
 export default function LandingHeader() {
   const [open, setOpen] = useState(false);
   const [lifted, setLifted] = useState(false);
@@ -41,9 +41,9 @@ export default function LandingHeader() {
 
   return (
     <header className={`lp-header ${lifted ? "lifted" : ""}`} ref={box}>
-      <div className="lp-pill">
+      <div className="lp-bar">
         <Link href="#top" className="lp-brand" aria-label="CoinLeaf, back to top">
-          <Logo tone="light" />
+          <Logo />
         </Link>
 
         <nav className="lp-nav" aria-label="Main navigation">
@@ -55,7 +55,7 @@ export default function LandingHeader() {
 
         <div className="lp-actions">
           <Link href="/login" className="lp-login">Log in</Link>
-          <Link href="/signup" className="lp-btn lp-btn-tomato lp-cta">Sign up free</Link>
+          <Link href="/signup" className="lp-btn lp-btn-tomato lp-cta">Sign up</Link>
           <button type="button" className="lp-burger" aria-expanded={open} aria-controls="lp-sheet" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((o) => !o)}>
             {open ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
           </button>

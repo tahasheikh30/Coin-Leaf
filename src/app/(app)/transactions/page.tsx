@@ -2,7 +2,8 @@
 
 import Sheet from "@/components/Sheet";
 import BorrowedField from "@/components/BorrowedField";
-import { Camera, Plus } from "lucide-react";
+import { Camera, FileUp, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import AiCategorize from "@/components/AiCategorize";
 import ReceiptField, { type PhotoChange } from "@/components/ReceiptField";
@@ -13,7 +14,7 @@ import TransactionFilters from "@/components/TransactionFilters";
 import { SavingsSplitFields, useSavingsSplit } from "@/components/SavingsSplit";
 import { useToast } from "@/components/Toast";
 import { api, peek, uploadFile } from "@/lib/api";
-import { money, monthKey, today } from "@/lib/format";
+import { longDate, money, monthKey, today } from "@/lib/format";
 import { addOrQueue } from "@/lib/offlineQueue";
 import { useUserId } from "@/lib/useUserId";
 import { useSpace } from "@/lib/space";
@@ -55,6 +56,17 @@ export default function TransactionsPage() {
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [found, setFound] = useState<{ items: Transaction[]; total: number } | null>(null);
   const filtering = isFiltering(filters);
+  // Picking several at once, to file or delete them together. Null when not picking.
+  const [picked, setPicked] = useState<Set<string> | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
+
+  // The search box elsewhere in the app opens this page with the words to look for.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (!q) return;
+    setFilters({ ...NO_FILTERS, q: q.slice(0, 100), period: "all" });
+    window.history.replaceState(null, "", window.location.pathname);
+  }, []);
 
   const isBorrowed = type === "income" && borrowed;
   const canSave = type === "income" && !editingId && !isHousehold && !borrowed;
@@ -224,6 +236,44 @@ export default function TransactionsPage() {
   }
 
   const list = filtering ? found?.items ?? [] : items;
+  const visible = filtering ? list : list.slice(0, shown);
+
+  function pick(id: string) {
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  // The server takes 100 to 200 at a time.
+  async function bulk(action: (ids: string[]) => Promise<number>, said: (n: number) => string) {
+    const ids = [...(picked ?? [])];
+    setBulkBusy(true);
+    try {
+      let n = 0;
+      for (let i = 0; i < ids.length; i += 100) n += await action(ids.slice(i, i + 100));
+      toast.success(said(n));
+      setPicked(null);
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBulkBusy(false);
+      reload();
+    }
+  }
+  const plural = (n: number) => `${n} transaction${n === 1 ? "" : "s"}`;
+  function removePicked() {
+    if (!picked?.size || !confirm(`Delete ${plural(picked.size)}? This cannot be undone.`)) return;
+    void bulk(async (ids) => (await api<{ deleted: number }>("/transactions/bulk-delete", { method: "POST", body: { ids } })).deleted, (n) => `${plural(n)} deleted`);
+  }
+  function filePicked(category_id: string) {
+    const name = cats.find((c) => c.id === category_id)?.name;
+    void bulk(
+      async (ids) => (await api<{ updated: number }>("/transactions/bulk-category", { method: "POST", body: { assignments: ids.map((id) => ({ id, category_id })) } })).updated,
+      (n) => (n === 0 ? "Only expenses have a category" : `${plural(n)} moved to ${name}`)
+    );
+  }
   const income = items.filter((t) => t.type === "income" && !t.borrowed).reduce((a, t) => a + Number(t.amount), 0);
   const borrowedTotal = items.filter((t) => t.borrowed).reduce((a, t) => a + Number(t.amount), 0);
   const spent = items.filter((t) => t.type === "expense").reduce((a, t) => a + Number(t.amount), 0);
@@ -237,8 +287,20 @@ export default function TransactionsPage() {
         </button>
         <input type="month" value={month} onChange={(e) => {
             setMonth(e.target.value);
+            setPicked(null);
             setShown(PAGE_SIZE);
           }} className="w-auto"/>
+      </div>
+
+      <div className="page-tools">
+        <Link href="/import" className="tool-link">
+          <FileUp size={16} aria-hidden="true" /> Import a statement
+        </Link>
+        {list.length > 0 && (
+          <button type="button" className="tool-link" aria-pressed={!!picked} onClick={() => setPicked(picked ? null : new Set())}>
+            <ListChecks size={16} aria-hidden="true" /> {picked ? "Stop selecting" : "Select several"}
+          </button>
+        )}
       </div>
 
       <AiCategorize items={items} cats={cats} onApplied={reload} />
@@ -248,7 +310,7 @@ export default function TransactionsPage() {
           {loadError}
         </p>
       )}
-      <TransactionFilters filters={filters} onChange={(f) => { setFilters(f); setShown(PAGE_SIZE); }} cats={cats} popularTags={tagList.slice(0, 12).map((t) => t.tag)} />
+      <TransactionFilters filters={filters} onChange={(f) => { setFilters(f); setShown(PAGE_SIZE); setPicked((p) => p && new Set()); }} cats={cats} popularTags={tagList.slice(0, 12).map((t) => t.tag)} />
 
       <Sheet open={formOpen} onClose={resetForm} title={editingId ? "Edit transaction" : "Add a transaction"}>
 <form className="sheet-form" onSubmit={add}>
@@ -327,16 +389,19 @@ export default function TransactionsPage() {
         </div>
         <div className="card">
           <div className="stat-label">Spent</div>
-          <div className="stat-value neg">{money(spent)}</div>
+          <div className="stat-value">{money(spent)}</div>
         </div>
       </div>
       )}
 
       <div className="card table-wrap">
         {list.length === 0 ? (
-          <p className="muted">{filtering ? (found ? "Nothing matches these filters." : "Searching...") : "Nothing recorded for this month."}</p>
+          <div className="blank">
+            <p>{filtering ? (found ? "Nothing matches these filters." : "Searching...") : "Nothing recorded for this month."}</p>
+            {!filtering && <p className="muted">Add the first one, or <Link href="/import" className="link">bring in a bank statement</Link>.</p>}
+          </div>
         ) : (
-          <table className="table table-stack">
+          <table className="table table-stack tx-table">
             <thead>
               <tr>
                 <th>Date</th>
@@ -347,7 +412,7 @@ export default function TransactionsPage() {
               </tr>
             </thead>
             <tbody>
-              {(filtering ? list : list.slice(0, shown)).map((t) => {
+              {visible.map((t) => {
                 const label =
                   t.type === "expense"
                     ? cats.find((c) => c.id === t.category_id)?.name ?? "Uncategorized"
@@ -355,8 +420,11 @@ export default function TransactionsPage() {
                       ? "Borrowed"
                       : sources.find((s) => s.id === t.income_source_id)?.name ?? "Other";
                 return (
-                  <tr key={t.id}>
-                    <td data-label="Date">{t.occurred_on}</td>
+                  <tr key={t.id} className={picked?.has(t.id) ? "tx-picked" : undefined}>
+                    <td data-label="Date">
+                      {picked && <input type="checkbox" className="tx-pick" checked={picked.has(t.id)} onChange={() => pick(t.id)} aria-label={`Select ${label}, ${money(Number(t.amount))}, ${longDate(t.occurred_on)}`} />}
+                      {longDate(t.occurred_on)}
+                    </td>
                     <td data-label="Details">
                       <div className="cell-main">
                         {label}
@@ -381,14 +449,16 @@ export default function TransactionsPage() {
                     <td className="text-right nowrap cell-actions">
                       {t.receipt_path && (
                         <button className="btn btn-ghost btn-small photo-btn" aria-label={`View photo for ${label}`} onClick={() => setViewing(t)}>
-                          <Camera size={14} aria-hidden="true" /> Photo
+                          <Camera size={14} aria-hidden="true" /> <span className="btn-word">Photo</span>
                         </button>
                       )}
                       <button className="btn btn-ghost btn-small" onClick={() => startEdit(t)}>
-                        Edit
+                        <Pencil className="only-phone" size={16} aria-hidden="true" />
+                        <span className="btn-word">Edit</span>
                       </button>
                       <button className="btn btn-danger" onClick={() => remove(t.id)}>
-                        Delete
+                        <Trash2 className="only-phone" size={16} aria-hidden="true" />
+                        <span className="btn-word">Delete</span>
                       </button>
                     </td>
                   </tr>
@@ -408,6 +478,25 @@ export default function TransactionsPage() {
           </button>
         )}
       </div>
+      {picked && (
+        <div className="bulk-bar" role="region" aria-label="Selected transactions">
+          <strong aria-live="polite">{picked.size} selected</strong>
+          <button type="button" className="bulk-btn" onClick={() => setPicked(new Set(picked.size === visible.length ? [] : visible.map((t) => t.id)))}>
+            {picked.size === visible.length ? "Clear" : "Select all shown"}
+          </button>
+          <select aria-label="Move to category" value="" disabled={!picked.size || bulkBusy} onChange={(e) => e.target.value && filePicked(e.target.value)}>
+            <option value="">Move to category</option>
+            {cats.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="bulk-btn bulk-del" disabled={!picked.size || bulkBusy} onClick={removePicked}>
+            <Trash2 size={16} aria-hidden="true" /> Delete
+          </button>
+        </div>
+      )}
       <ReceiptViewer id={viewing?.id ?? null} title={viewing ? `${viewing.type === "expense" ? "Expense" : "Income"} on ${viewing.occurred_on}` : ""} onClose={() => setViewing(null)} />
     </>
   );

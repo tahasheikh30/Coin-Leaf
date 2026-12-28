@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { CircleAlert, CircleCheck, Info, X } from "lucide-react";
+import { SIGNED_OUT } from "@/lib/traces";
 import { usePreferences, type NoteCategory } from "@/lib/preferences";
 
 type Kind = "success" | "error" | "info";
@@ -82,6 +83,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Nothing saved or storage blocked.
     }
+  }, []);
+
+  // Whoever signs in next in this tab must not see the last person's messages.
+  useEffect(() => {
+    const forget = () => setNotes([]);
+    window.addEventListener(SIGNED_OUT, forget);
+    return () => window.removeEventListener(SIGNED_OUT, forget);
   }, []);
 
   const remember = useCallback((list: Note[]) => {

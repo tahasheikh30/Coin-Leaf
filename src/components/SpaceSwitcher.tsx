@@ -3,11 +3,11 @@
 import { useSpace } from "@/lib/space";
 
 // Shown only to people who belong to a household.
-export default function SpaceSwitcher({ className = "" }: { className?: string }) {
+export default function SpaceSwitcher() {
   const { household, space, setSpace } = useSpace();
   if (!household) return null;
   return (
-    <div className={`space-switch ${className}`} role="group" aria-label="Which records to show">
+    <div className="space-switch" role="group" aria-label="Which records to show">
       <button type="button" className={space === "personal" ? "on" : ""} aria-pressed={space === "personal"} onClick={() => setSpace("personal")}>
         Personal
       </button>

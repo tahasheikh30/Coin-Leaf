@@ -308,7 +308,7 @@ describe("Dashboard page", () => {
   it("mentions the daily plan line", async () => {
     useDash(dash());
     renderApp(<DashboardPage />);
-    expect(await screen.findByText(/Dashed line is/)).toBeInTheDocument();
+    expect(await screen.findByText(/dashed ring is/)).toBeInTheDocument();
   });
   it("lists the stats, with optional savings and tax", async () => {
     useDash(dash({ movedToSavings: 4000, taxSetAside: 3000 }));

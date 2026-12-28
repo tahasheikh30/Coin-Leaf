@@ -1,0 +1,325 @@
+/* =============================================================================
+   CoinLeaf identity. Loaded last, so it has the final word on colour, type and shape.
+
+   One drawing carries it: a coin made of leaves. Around it everything is quiet. White page, sage for the one plate
+   that matters on a screen, bottle green ink. Tomato means only two things: the main action, or money past the plan.
+   One type family, Anek Latin, whose wide cut is used for figures, because the figures are what people came for.
+   ========================================================================== */
+:root {
+  --bottle: #14392b;
+  --wash: #dfe9d8;
+  --wash-deep: #cfdec6;
+  --rail: #f3f7f0;
+  --forest: #14392b;
+  --forest-2: #1f5140;
+  --forest-3: #2e5a47;
+  --leaf: #7fa183;
+  --mist: #ffffff;
+  --paper: #ffffff;
+  --line: #dfe6da;
+  --lime: #cfdec6;
+  --tomato: #d63f26;
+  --tomato-dark: #b9331c;
+  --sage-50: #f3f7f0;
+  --sage-100: #e9f0e4;
+  --sage-200: #dfe9d8;
+  --text: #14392b;
+  --ink: #14392b;
+  --muted: #5b7264;
+  --border: #dfe6da;
+  --field: #ffffff;
+  --row-hover: #f6f9f4;
+  --hair: #e8ede4;
+  --dot: #dfe6da;
+  --stroke: #c6d2c1;
+  --chart-in: #a9c3a1;
+  --chart-out: #14392b;
+  --chart-wash: #e4edde;
+  --plate-text: #456050;
+  --plate-line: rgba(20, 57, 43, 0.18);
+  --radius: 14px;
+  --r-control: 9px;
+}
+
+body { font-size: 1.0625rem; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, .sheet-title { font-family: var(--ui); font-weight: 650; letter-spacing: -0.012em; }
+.page-head h1 { font-size: clamp(1.9rem, 3vw, 2.4rem); font-weight: 700; font-stretch: 108%; letter-spacing: -0.022em; line-height: 1.1; }
+.sec-title, .card h2, .card.table-wrap > h2 { font-size: 1.22rem; }
+
+/* Figures: wide, even width, tight */
+.hero-figure, .stat-value, .hero-stats dd, .import-totals dd, .qa-amount input, .glance-amount { font-family: var(--ui); font-stretch: 118%; font-weight: 680; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.ledger-amt, .table td.text-right, .bd-amt { font-variant-numeric: tabular-nums; }
+.stat-value { font-size: 1.9rem; line-height: 1.15; }
+
+/* ---- Mark ---- */
+.logo { gap: 9px; font-size: 1.32rem; font-weight: 700; font-stretch: 106%; letter-spacing: -0.03em; color: var(--ink); }
+.logo-mark { width: 34px; height: 34px; border-radius: 0; background: none; display: block; }
+.logo-mark path { fill: var(--bottle); }
+.logo-mark .logo-hot { fill: var(--tomato); }
+
+/* ---- Controls: squared off, so a button looks like a button and a tag like a tag ---- */
+.btn { border-radius: var(--r-control); font-weight: 620; padding: 10px 18px; }
+.btn-small { padding: 6px 12px; }
+.btn-ghost { border-color: var(--stroke); color: var(--ink); background: transparent; }
+input, select, textarea { border-radius: var(--r-control); }
+.seg, .qa-type, .move-dir { border-radius: 11px; background: var(--sage-100); }
+.seg button, .qa-type button, .move-dir button { border-radius: 8px; }
+.seg button.on { background: var(--paper); color: var(--ink); box-shadow: 0 1px 2px rgba(20, 57, 43, 0.16); }
+.chip { border-radius: 8px; }
+.chip-date { border-radius: 8px; }
+.badge, .tag-chip { border-radius: 6px; font-weight: 560; }
+.badge-expense { background: var(--sage-100); color: var(--forest-3); }
+.report-nav, .report-pdf { border-radius: 11px; }
+.report-step { border-radius: 8px; }
+.sheet-close { border-radius: 9px; }
+.cmd, .cmd-btn, .cmd-item, .tag-input { border-radius: 11px; }
+.cmd { border-radius: 16px; }
+.toast { border-radius: 11px; }
+.meter { border-radius: 2px; }
+.meter rect { rx: 0; }
+.bd-bar { border-radius: 4px; height: 26px; }
+
+/* ---- Shell: a pale rail flush with the edge and a white page beside it ---- */
+.shell { grid-template-columns: 252px minmax(0, 1fr); padding: 0; gap: 0; background: var(--paper); }
+.sidebar { top: 0; height: 100vh; height: 100dvh; border-radius: 0; background: var(--rail); border-right: 1px solid var(--line); padding: 22px 14px 14px; scrollbar-color: var(--stroke) transparent; }
+.brand { padding: 0 10px 18px; }
+.side-title { color: var(--muted); font-weight: 560; font-size: 0.84rem; }
+.nav-link { color: var(--forest-3); border-radius: 8px; font-weight: 520; }
+.nav-link svg { opacity: 0.7; }
+.nav-link:hover { background: var(--sage-200); color: var(--ink); }
+.nav-link.active { background: var(--wash); color: var(--ink); font-weight: 660; }
+.nav-link.active svg { color: var(--ink); }
+.sidebar-footer { color: var(--muted); border-color: var(--line); }
+.signout { color: var(--forest-3); }
+.signout:hover { color: var(--ink); }
+.space-switch { background: var(--sage-200); border-radius: 10px; }
+.space-switch button { color: var(--forest-3); border-radius: 7px; }
+.space-switch button.on { background: var(--paper); color: var(--ink); }
+.main { width: 100%; max-width: 1240px; margin: 0 auto; padding: 10px 36px 48px; }
+.appbar { display: flex; align-items: center; justify-content: space-between; width: 100%; max-width: 1240px; margin: 0 auto; padding: 20px 36px 14px; }
+.cmd-btn { width: min(340px, 60%); background: var(--paper); }
+.cmd-btn .cmd-key { margin-left: auto; }
+.cmd-compact { width: 42px; height: 42px; min-height: 0; padding: 0; justify-content: center; border: 0; background: transparent; color: var(--ink); }
+.cmd-compact .cmd-btn-text, .cmd-compact .cmd-key { display: none; }
+.bell { border-radius: 9px; }
+.page-head { margin-bottom: 22px; }
+.fab { border-radius: 16px; box-shadow: 0 8px 22px rgba(150, 40, 20, 0.32); }
+.fab:hover { transform: translateY(-2px); }
+
+/* ---- The plate: one per screen, sage, with the leaves showing through like a watermark ---- */
+.hero-plate { background: var(--wash) url("/art/leaves.svg") no-repeat right -190px center / 620px; color: var(--ink); border-radius: 18px; padding: clamp(22px, 3.4vw, 40px); margin-bottom: 36px; }
+.hero-month { background-image: none; }
+.hero-kicker { color: var(--plate-text); font-weight: 560; margin-bottom: 4px; }
+.hero-figure { color: var(--ink); font-size: clamp(2.9rem, 7.2vw, 5.2rem); line-height: 1; }
+.hero-figure-sm { font-size: clamp(2.2rem, 4.8vw, 3.5rem); }
+.hero-figure.over { color: var(--tomato-dark); }
+.hero-line { color: var(--plate-text); font-size: 1.12rem; }
+.hero-line a, .hero-link { color: var(--ink); }
+.hero-stats { border-color: var(--plate-line); }
+.hero-stats dt { color: var(--plate-text); font-size: 0.95rem; }
+.hero-stats dd { color: var(--ink); font-size: 1.45rem; font-weight: 640; }
+.hero-warn { background: rgba(255, 255, 255, 0.65); color: var(--ink); border-radius: 9px; }
+.btn.hero-btn { background: var(--bottle); color: #fff; }
+.btn.hero-btn:hover { background: var(--forest-2); }
+.skeleton-hero { border-radius: 18px; }
+
+.hero-month .hero-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); align-items: center; gap: 32px; }
+.hero-coin { margin: -14px -8px -8px 0; }
+.hero-coin figcaption { margin: 2px auto 0; max-width: 34ch; text-align: center; font-size: 0.92rem; color: var(--plate-text); }
+
+/* ---- The coin ---- */
+.coin { display: block; width: 100%; height: auto; touch-action: manipulation; overflow: visible; }
+.coin-core { fill: var(--paper); }
+.coin-plan { fill: none; stroke: var(--ink); stroke-opacity: 0.45; stroke-width: 1; stroke-dasharray: 2 4; }
+.coin-leaf { fill: var(--bottle); transition: fill 0.15s ease; }
+.coin-vein { fill: none; stroke: var(--wash); stroke-width: 0.9; stroke-opacity: 0.8; stroke-linecap: round; }
+.coin-over .coin-leaf { fill: var(--tomato); }
+.coin-quiet .coin-leaf { fill: var(--leaf); }
+.coin-later .coin-leaf { fill: none; stroke: var(--leaf); stroke-width: 1; }
+.coin-hit { fill: transparent; cursor: pointer; }
+.coin-later .coin-hit { cursor: default; }
+.coin-ok.on .coin-leaf, .coin-quiet.on .coin-leaf { fill: #4d8a63; }
+.coin-over.on .coin-leaf { fill: var(--tomato-dark); }
+.coin-amount { fill: var(--ink); font-size: 21px; font-weight: 700; font-stretch: 106%; letter-spacing: -0.04em; }
+.coin-date { fill: var(--muted); font-size: 12.5px; font-weight: 520; }
+/* The leaves open once, in order, when the coin arrives. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-motion="off"]) .coin-grow { animation: leaf-open 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+}
+@keyframes leaf-open { from { transform: scale(0.05); } to { transform: scale(1); } }
+.coin-day:nth-child(3) .coin-grow { animation-delay: 18ms; }
+.coin-day:nth-child(4) .coin-grow { animation-delay: 36ms; }
+.coin-day:nth-child(5) .coin-grow { animation-delay: 54ms; }
+.coin-day:nth-child(6) .coin-grow { animation-delay: 72ms; }
+.coin-day:nth-child(7) .coin-grow { animation-delay: 90ms; }
+.coin-day:nth-child(8) .coin-grow { animation-delay: 108ms; }
+.coin-day:nth-child(9) .coin-grow { animation-delay: 126ms; }
+.coin-day:nth-child(10) .coin-grow { animation-delay: 144ms; }
+.coin-day:nth-child(11) .coin-grow { animation-delay: 162ms; }
+.coin-day:nth-child(12) .coin-grow { animation-delay: 180ms; }
+.coin-day:nth-child(13) .coin-grow { animation-delay: 198ms; }
+.coin-day:nth-child(14) .coin-grow { animation-delay: 216ms; }
+.coin-day:nth-child(15) .coin-grow { animation-delay: 234ms; }
+.coin-day:nth-child(16) .coin-grow { animation-delay: 252ms; }
+.coin-day:nth-child(17) .coin-grow { animation-delay: 270ms; }
+.coin-day:nth-child(18) .coin-grow { animation-delay: 288ms; }
+.coin-day:nth-child(19) .coin-grow { animation-delay: 306ms; }
+.coin-day:nth-child(20) .coin-grow { animation-delay: 324ms; }
+.coin-day:nth-child(21) .coin-grow { animation-delay: 342ms; }
+.coin-day:nth-child(22) .coin-grow { animation-delay: 360ms; }
+.coin-day:nth-child(23) .coin-grow { animation-delay: 378ms; }
+.coin-day:nth-child(24) .coin-grow { animation-delay: 396ms; }
+.coin-day:nth-child(25) .coin-grow { animation-delay: 414ms; }
+.coin-day:nth-child(26) .coin-grow { animation-delay: 432ms; }
+.coin-day:nth-child(27) .coin-grow { animation-delay: 450ms; }
+.coin-day:nth-child(28) .coin-grow { animation-delay: 468ms; }
+.coin-day:nth-child(29) .coin-grow { animation-delay: 486ms; }
+.coin-day:nth-child(30) .coin-grow { animation-delay: 504ms; }
+.coin-day:nth-child(31) .coin-grow { animation-delay: 522ms; }
+.coin-day:nth-child(32) .coin-grow { animation-delay: 540ms; }
+.coin-day:nth-child(33) .coin-grow { animation-delay: 558ms; }
+.coin-day:nth-child(34) .coin-grow { animation-delay: 576ms; }
+
+/* ---- Lists and tables: plain rules, quiet actions, ink for spending ---- */
+.sec-title { padding-bottom: 10px; border-color: var(--line); }
+.ledger li { border-bottom: 1px solid var(--hair); padding: 12px 0; }
+.bd-list li { border-bottom: 1px solid var(--hair); }
+.ledger-sub { font-size: 0.9rem; }
+.table th { font-size: 0.92rem; font-weight: 560; }
+.table td { padding: 13px 12px; font-size: 1rem; }
+.fs-sm { font-size: 0.92rem; }
+.tx-table td.neg, .table td.neg { color: var(--ink); }
+.pos { color: #2c6e4a; }
+.table .btn-danger, .ledger .btn-danger, .goal-actions .btn-danger { color: var(--muted); font-weight: 560; }
+.table .btn-danger:hover, .ledger .btn-danger:hover, .goal-actions .btn-danger:hover { color: var(--tomato-dark); }
+.card { border-radius: var(--radius); border-color: var(--line); }
+.grid > .card:has(> .stat-label) { border-top-width: 1px; border-color: var(--stroke); }
+.filter-bar { background: var(--rail); border: 0; padding: 18px 20px; }
+.setting-group, .limit { border-radius: var(--radius); }
+.drop { border-radius: 18px; background: var(--rail); border-width: 1.5px; }
+.bulk-bar { border-radius: 14px; }
+.bulk-btn { border-radius: 8px; }
+.recharts-default-tooltip { border-radius: 9px; border-color: var(--line) !important; background: var(--paper) !important; }
+
+/* ---- Footer ---- */
+.site-footer { margin: 0; border-radius: 0; background: var(--rail); color: var(--muted); border-top: 1px solid var(--line); }
+.site-footer a { color: var(--muted); }
+.site-footer .sf-col a:hover { color: var(--ink); }
+.site-footer .sf-h { color: var(--ink); border: 0; padding: 0; font-size: 1rem; }
+.sf-social { border-radius: 9px; border-color: var(--stroke); color: var(--ink); }
+.sf-social:hover { background: var(--wash); border-color: var(--wash); color: var(--ink); }
+.sf-bar { border-color: var(--line); }
+.sf-note { color: var(--muted); }
+.sf-top { border-radius: 9px; border-color: var(--stroke); color: var(--ink); }
+.sf-top:hover { background: var(--wash); border-color: var(--wash); color: var(--ink); }
+.site-footer.slim { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 28px; margin-left: 252px; padding: 18px 36px; background: transparent; font-size: 0.9rem; }
+.slim .sf-note { flex: 0 1 auto; margin: 0; text-align: left; }
+.slim nav { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+.slim a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- Sign in ---- */
+.auth-wrap { background: var(--paper); }
+.auth-wrap::before { content: "See what is left, every day of the month."; align-items: flex-start; background: var(--wash) url("/art/leaves.svg") no-repeat center clamp(190px, 34vh, 340px) / 118%; color: var(--ink); font-weight: 700; font-stretch: 110%; font-size: clamp(2rem, 3.8vw, 3.3rem); line-height: 1.03; border-radius: 0; }
+.onboard-wrap::before { content: "Let's set up your month."; }
+.legal-main { line-height: 1.65; }
+.glance-amount { color: var(--ink); }
+
+@media (min-width: 768px) and (max-width: 1024px) {
+  .shell { grid-template-columns: 212px minmax(0, 1fr); padding: 0; gap: 0; }
+  .sidebar { top: 0; height: 100dvh; }
+  .main { padding: 8px 22px 40px; }
+  .appbar { padding: 16px 22px 12px; }
+  .site-footer.slim { margin-left: 212px; padding: 18px 22px; }
+  .hero-month .hero-top { grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); }
+}
+
+@media (max-width: 767px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .appbar { display: none; }
+  .table-stack td { border-bottom: 0; }
+  .table-stack tr { border-bottom: 1px solid var(--hair); }
+  .topbar { background: var(--paper); border-bottom: 1px solid var(--line); padding: 10px 14px; }
+  .topbar-right { gap: 2px; }
+  .space-bar { background: var(--paper); border-radius: 0; margin: 0; padding: 10px 14px 0; }
+  .main { padding: 18px 16px 32px; }
+  .page-head { margin-bottom: 16px; }
+  .page-head h1 { font-size: 1.75rem; }
+  .page-head .btn-accent { padding: 9px 15px; }
+  /* A real tab bar, joined to the edge of the screen */
+  .tabbar { left: 0; right: 0; bottom: 0; border-radius: 0; background: var(--paper); border-top: 1px solid var(--line); box-shadow: none; padding-bottom: env(safe-area-inset-bottom); }
+  .tab { color: var(--muted); font-size: 0.8rem; font-weight: 560; min-height: 58px; }
+  .tab.active { color: var(--ink); background: transparent; }
+  .tab.active .tab-icon { stroke: var(--tomato); }
+  .fab { right: 16px; bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .bulk-bar { bottom: calc(68px + env(safe-area-inset-bottom)); }
+  .hero-plate { margin: 0 -16px 26px; border-radius: 0; padding: 24px 16px; background-position: right -210px center; background-size: 400px; }
+  .hero-month .hero-top { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .hero-coin { margin: 0 auto; width: min(360px, 100%); }
+  .hero-figure { font-size: clamp(2.9rem, 14.5vw, 4rem); }
+  .table-stack:not(.tx-table) tr { padding: 14px 0; }
+  .table-stack:not(.tx-table) td { padding: 3px 0; }
+  .hero-stats { margin-top: 22px; gap: 14px 0; }
+  .hero-stats > div { flex: 1 1 40%; }
+  .site-footer { margin: 0; border-radius: 0; }
+  .site-footer.slim { margin: 0; padding: 18px 16px calc(84px + env(safe-area-inset-bottom)); }
+  .table-stack td:first-child { font-family: var(--ui); font-weight: 640; }
+  .auth-wrap::before { min-height: 210px; border-radius: 0; background-position: right -120px bottom -190px; background-size: 420px; font-size: 1.9rem; }
+  .filter-bar { margin-left: -16px; margin-right: -16px; border-radius: 0; padding: 16px; }
+}
+
+/* ---- Dark: the same drawing, on bottle green ---- */
+html[data-theme="dark"] {
+  --bottle: #a9cfb2;
+  --wash: #163428;
+  --wash-deep: #1f4434;
+  --rail: #0f2019;
+  --forest: #2a6049;
+  --forest-2: #357558;
+  --forest-3: #a7c4b1;
+  --leaf: #58806a;
+  --mist: #0b1812;
+  --paper: #0b1812;
+  --line: #1d3429;
+  --border: #1d3429;
+  --white: #0f2019;
+  --ink: #e8f1ea;
+  --text: #dbe8df;
+  --muted: #93ab9c;
+  --field: #0f2019;
+  --row-hover: #10231b;
+  --hair: #182c22;
+  --dot: #1d3429;
+  --stroke: #30493b;
+  --tomato: #ea5a40;
+  --tomato-dark: #ff917c;
+  --sage-50: #0f2019;
+  --sage-100: #172b21;
+  --sage-200: #1f382b;
+  --chart-in: #3f6b53;
+  --chart-out: #b4d7bc;
+  --chart-wash: #17332a;
+  --plate-text: #a5c0af;
+  --plate-line: rgba(232, 241, 234, 0.16);
+}
+html[data-theme="dark"] body { background: var(--paper); }
+html[data-theme="dark"] .hero-plate { background: var(--wash) url("/art/leaves-dark.svg") no-repeat right -190px center / 620px; }
+html[data-theme="dark"] .hero-month { background-image: none; }
+html[data-theme="dark"] .sidebar { background: var(--rail); }
+html[data-theme="dark"] .topbar, html[data-theme="dark"] .space-bar, html[data-theme="dark"] .tabbar { background: var(--paper); }
+html[data-theme="dark"] .site-footer { background: var(--rail); }
+html[data-theme="dark"] .site-footer.slim { background: transparent; }
+html[data-theme="dark"] .auth-wrap::before { background: var(--wash) url("/art/leaves-dark.svg") no-repeat center clamp(190px, 34vh, 340px) / 118%; }
+html[data-theme="dark"] .seg button.on { background: var(--sage-200); color: var(--ink); border: 0; }
+html[data-theme="dark"] .btn.hero-btn { color: #0b1812; }
+html[data-theme="dark"] .btn-accent, html[data-theme="dark"] .fab { background: #cf4128; color: #fff; }
+html[data-theme="dark"] .coin-core { fill: #0f261c; }
+html[data-theme="dark"] .stat-value { color: var(--ink); }
+html[data-theme="dark"] .stat-value.pos, html[data-theme="dark"] .pos { color: #9bd3b0; }
+html[data-theme="dark"] .table td.neg { color: var(--ink); }
+html[data-theme="dark"] .cmd { background: #12261c; }
+html[data-theme="dark"] .sheet, html[data-theme="dark"] .card:not(.table-wrap), html[data-theme="dark"] .setting-group { background: #10231a; }
+html[data-theme="dark"] .grid > .card:has(> .stat-label) { background: transparent; }
+@media (max-width: 767px) {
+  html[data-theme="dark"] .hero-plate { background-position: right -210px center; background-size: 400px; }
+}
+.recharts-legend-item-text { color: var(--muted) !important; }

@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-import { clearApiCache } from "@/lib/api";
+import { endSession } from "@/lib/session";
 
 const ITEMS = [
-  { href: "/reports", label: "Reports", hint: "This month against last month, as a PDF too" },
+  { href: "/upcoming", label: "Upcoming", hint: "Bills on the way and where your cash is heading" },
+  { href: "/reports", label: "Reports", hint: "By month or by year, as a PDF too" },
   { href: "/goals", label: "Goals", hint: "Save toward something and track progress" },
   { href: "/debts", label: "Debt payoff", hint: "Plan how to clear loans and cards" },
   { href: "/rates", label: "Gold and silver", hint: "Today's rate per tola" },
@@ -19,6 +19,7 @@ const ITEMS = [
   { href: "/income", label: "Income sources", hint: "Job, side hustle and more" },
   { href: "/categories", label: "Categories", hint: "Names and colours for spending" },
   { href: "/recurring", label: "Recurring", hint: "Bills and income that repeat" },
+  { href: "/import", label: "Import transactions", hint: "Bring in a bank statement or another app's CSV" },
   { href: "/notifications", label: "Notifications", hint: "Messages and price alerts reached" },
   { href: "/settings", label: "Settings", hint: "Account, notifications, display and data" },
 ];
@@ -27,8 +28,7 @@ export default function MorePage() {
   const router = useRouter();
 
   async function signOut() {
-    clearApiCache();
-    await createClient().auth.signOut();
+    await endSession();
     router.push("/login");
     router.refresh();
   }

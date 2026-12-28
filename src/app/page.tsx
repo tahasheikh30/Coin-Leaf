@@ -1,242 +1,106 @@
 import Link from "next/link";
 import AppFooter from "@/components/AppFooter";
 import LandingHeader from "@/components/LandingHeader";
-import {
-  ChartNoAxesCombined,
-  ChartPie,
-  Check,
-  Download,
-  GitBranch,
-  ReceiptText,
-  Repeat,
-  ShieldCheck,
-  Smartphone,
-  TrendingUp,
-} from "lucide-react";
-import ScrollReveal from "@/components/ScrollReveal";
+import MonthCoin from "@/components/MonthCoin";
 import WarmUp from "@/components/WarmUp";
+import { money } from "@/lib/format";
 import "./landing.css";
+
+// A made-up month for the drawing at the top.
+const SAMPLE = [2100, 900, 0, 3400, 1500, 6800, 2600, 1200, 0, 8900, 2300, 1700, 3100, 9800, 1400, 2700, 0, 4100, 1900, 3600, 7900, 2200, 1300, 4050];
+const PLAN = 6000;
+const MONTH = new Date(2026, 10, 15, 12);
+
+const rs = (n: number) => money(n, "PKR");
+
+const MADE_FOR = [
+  { title: "Shares on the PSX", text: "Add what you hold and see live prices, your gain or loss, dividends after tax, and an alert when a share reaches your price.", sample: "MEBL, 800 shares", figure: 214720 },
+  { title: "Gold by the tola", text: "Today's rate for 24, 22, 21 and 18 karat, counted into what you are worth. Use your jeweller's rate if you prefer it.", sample: "3 tola, 22 karat", figure: 1133000 },
+  { title: "Zakat", text: "Works out what is due from the cash, gold and investments you already track, and shows how it got there.", sample: "Due this year", figure: 31250 },
+  { title: "Borrowed money", text: "Mark it as borrowed when it arrives. You can spend it, but it never counts as income or inflates your savings.", sample: "From Ali, 5 November", figure: 40000 },
+];
 
 export default function Landing() {
   return (
     <div className="lp" id="top">
       <WarmUp />
-      <ScrollReveal />
       <LandingHeader />
 
       <main>
         <section className="lp-hero">
-          <div className="lp-hero-in">
-            <div className="lp-rise">
-              <p className="lp-eyebrow">Your money, made clear</p>
-              <h1 className="lp-display">Make room for what matters.</h1>
-              <p className="lp-hero-copy">
-                Know where your money comes from, where it goes, and what it could do next. CoinLeaf brings your income, spending, budgets and
-                Pakistan Stock Exchange holdings into one calm dashboard.
-              </p>
-              <div className="lp-hero-cta">
-                <Link href="/signup" className="lp-btn lp-btn-tomato lp-btn-lg">
-                  Create your free account
-                </Link>
-                <Link href="/login" className="lp-btn lp-btn-ghost lp-btn-lg">
-                  Log in
-                </Link>
-              </div>
-              <p className="lp-hero-note">Free to start. Works on your phone like an app.</p>
-            </div>
-
-            <div className="lp-visual lp-rise-2">
-              <div className="lp-panel">
-                <div className="lp-panel-head">
-                  <div>
-                    <p className="lp-panel-label">This month</p>
-                    <p className="lp-panel-amount lp-display">Rs 185,000 earned</p>
-                  </div>
-                  <span className="lp-tag">At a glance</span>
-                </div>
-                <svg className="lp-bars" viewBox="0 0 140 56" preserveAspectRatio="none" aria-hidden="true">
-                  <rect x="0" y="32" width="16" height="24" rx="3" className="lp-bar-a" />
-                  <rect x="20" y="19" width="16" height="37" rx="3" className="lp-bar-b" />
-                  <rect x="40" y="27" width="16" height="29" rx="3" className="lp-bar-a" />
-                  <rect x="60" y="11" width="16" height="45" rx="3" className="lp-bar-c" />
-                  <rect x="80" y="21" width="16" height="35" rx="3" className="lp-bar-a" />
-                  <rect x="100" y="0" width="16" height="56" rx="3" className="lp-bar-hot" />
-                  <rect x="120" y="13" width="16" height="43" rx="3" className="lp-bar-b" />
-                </svg>
-                <div className="lp-two">
-                  <div className="lp-stat lp-stat-in">
-                    <small>Money in</small>
-                    <strong>Job and side hustle</strong>
-                  </div>
-                  <div className="lp-stat lp-stat-out">
-                    <small>Money out</small>
-                    <strong>By category</strong>
-                  </div>
-                </div>
-                <p className="lp-disclaimer">Illustrative preview. Not live financial data.</p>
-              </div>
-              <div className="lp-chip">
-                <span className="lp-chip-icon" aria-hidden="true">
-                  <TrendingUp size={20} />
-                </span>
-                Live PSX prices for your shares
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="lp-section lp-cream lp-reveal">
-          <div className="lp-wrap lp-split">
+          <div className="lp-wrap lp-hero-in">
             <div>
-              <p className="lp-eyebrow">The big picture</p>
-              <h2 className="lp-h2 lp-display">Everything in its right place.</h2>
-              <p className="lp-lead">From the small purchases to the bigger plans, see the pieces of your financial life together in one thoughtful view.</p>
-              <ul className="lp-points">
-                <li>
-                  <Check size={18} /> Six months of earned versus spent, at a glance
-                </li>
-                <li>
-                  <Check size={18} /> Spending broken down by your own categories
-                </li>
-                <li>
-                  <Check size={18} /> Rupees by default, with your time zone respected
-                </li>
-              </ul>
-            </div>
-            <div className="lp-panel">
-              <div className="lp-panel-head">
-                <div>
-                  <p className="lp-panel-label">Where it went</p>
-                  <p className="lp-panel-amount lp-display">A clearer picture</p>
-                </div>
-                <span className="lp-tag">By category</span>
+              <h1>See what is left, every day of the month.</h1>
+              <p className="lp-hero-copy">CoinLeaf adds up what you earn, holds back what you meant to save, and tells you what today can take. In rupees, on your phone and your laptop.</p>
+              <div className="lp-cta-row">
+                <Link href="/signup" className="lp-btn lp-btn-tomato">Create your free account</Link>
+                <Link href="/login" className="lp-btn lp-btn-line">Log in</Link>
               </div>
-              <div className="lp-cats" aria-hidden="true">
-                {[
-                  ["Rent", 100, "var(--lp-deep)"],
-                  ["Groceries", 62, "#6f8f6a"],
-                  ["Transport", 38, "#91b395"],
-                  ["Eating out", 24, "#e65b45"],
-                ].map(([name, pct, color]) => (
-                  <div className="lp-cat-row" key={name as string}>
-                    <span>{name}</span>
-                    <span className="lp-cat-track">
-                      <svg viewBox="0 0 100 10" preserveAspectRatio="none">
-                        <rect width={pct as number} height="10" fill={color as string} />
-                      </svg>
-                    </span>
-                    <strong>{pct}%</strong>
-                  </div>
-                ))}
-              </div>
-              <p className="lp-disclaimer">Illustrative preview. Not live financial data.</p>
             </div>
+            <figure className="lp-coin">
+              <MonthCoin date={MONTH} today={SAMPLE.length} spendByDay={SAMPLE} plan={PLAN} currency="PKR" />
+              <figcaption>Each leaf is a day in a sample November. The longer it is, the more was spent. Past the dashed ring, it turns red. Touch one.</figcaption>
+            </figure>
           </div>
         </section>
 
-        <section id="features" className="lp-section lp-reveal">
+        <section id="how" className="lp-wrap lp-sum">
+          <h2>One number, and how it got there</h2>
+          <dl>
+            <div><dt>Salary and side work</dt><dd>{rs(225000)}</dd></div>
+            <div><dt>Saved first, because you said 20 percent</dt><dd>&minus; {rs(45000)}</dd></div>
+            <div><dt>Spent so far</dt><dd>&minus; {rs(73450)}</dd></div>
+            <div className="lp-total"><dt>Left to spend</dt><dd>{rs(106550)}</dd></div>
+          </dl>
+          <p>Seven days to go, so about {rs(15221)} a day. Buy a coffee and it moves. Rent, salary and subscriptions add themselves on the day they are due.</p>
+        </section>
+
+        <section id="app" className="lp-app">
           <div className="lp-wrap">
-            <p className="lp-eyebrow">Built for real life</p>
-            <h2 className="lp-h2 lp-display">The little details. The bigger picture.</h2>
-            <div className="lp-grid4">
-              <article className="lp-card lp-c1">
-                <span className="lp-card-icon" aria-hidden="true">
-                  <ReceiptText />
-                </span>
-                <h3>Every transaction</h3>
-                <p>Keep a clear record of what comes in and what goes out. Edit anything, any time.</p>
-              </article>
-              <article className="lp-card lp-c2">
-                <span className="lp-card-icon" aria-hidden="true">
-                  <GitBranch />
-                </span>
-                <h3>Income, explained</h3>
-                <p>Add your job, side hustles and more, and see exactly where each rupee comes from.</p>
-              </article>
-              <article className="lp-card lp-c3">
-                <span className="lp-card-icon" aria-hidden="true">
-                  <ChartPie />
-                </span>
-                <h3>Budgets that fit</h3>
-                <p>Set aside a percentage or a fixed amount from your income, and see what is left to spend.</p>
-              </article>
-              <article className="lp-card lp-c4">
-                <span className="lp-card-icon" aria-hidden="true">
-                  <ChartNoAxesCombined />
-                </span>
-                <h3>Stock holdings</h3>
-                <p>Track your PSX shares with live prices and your gain or loss, next to everyday money.</p>
-              </article>
-            </div>
+            <h2>Open it and you are already looking at the answer</h2>
+          </div>
+          <div className="lp-shots">
+            <img className="lp-shot-wide" src="/shots/dashboard.webp" width={1440} height={960} alt="The CoinLeaf dashboard with the month drawn as a coin of leaves, what is left to spend, and spending by category" />
+            <img className="lp-shot-phone" src="/shots/phone.webp" width={780} height={1560} alt="CoinLeaf on a phone, showing upcoming bills and the lowest your cash is likely to go" />
+          </div>
+          <div className="lp-wrap lp-app-notes">
+            <p><strong>Start with your bank statement.</strong> Drop in the CSV. CoinLeaf reads the columns, skips what is already there, and lets you undo it.</p>
+            <p><strong>Know before the money runs out.</strong> See the lowest your cash will go in the next 90 days, with every bill on the way.</p>
+            <p><strong>Share a budget, not a login.</strong> Family can add to a household. Your own records stay your own.</p>
           </div>
         </section>
 
-        <section id="plan" className="lp-section lp-sage lp-reveal">
-          <div className="lp-wrap">
-            <p className="lp-eyebrow">Look ahead</p>
-            <h2 className="lp-h2 lp-display">A plan for what is next.</h2>
-            <p className="lp-lead">Set things up once and let CoinLeaf keep up, wherever you are.</p>
-            <div className="lp-grid3">
-              <article className="lp-big">
-                <span className="lp-big-icon" aria-hidden="true">
-                  <Repeat />
-                </span>
-                <h3 className="lp-display">Bills that add themselves</h3>
-                <p>Rent, salary and subscriptions repeat weekly, monthly or yearly. They appear on time, and you can pause or stop them whenever you like.</p>
-              </article>
-              <article className="lp-big">
-                <span className="lp-big-icon lp-big-icon-hot" aria-hidden="true">
-                  <ChartPie />
-                </span>
-                <h3 className="lp-display">Savings on autopilot</h3>
-                <p>Turn your income into a plan. Put aside a share or a set amount first, then budget the rest with confidence.</p>
-              </article>
-              <article className="lp-big">
-                <span className="lp-big-icon" aria-hidden="true">
-                  <Smartphone />
-                </span>
-                <h3 className="lp-display">On your phone</h3>
-                <p>Add it to your home screen and it opens like an app, with quick tabs for the screens you use most.</p>
-              </article>
-            </div>
-            <p className="lp-fine">Stock prices come from a public market data source and may be delayed. Nothing here is financial advice.</p>
-          </div>
+        <section id="pakistan" className="lp-wrap lp-local">
+          <h2>Made for money in Pakistan</h2>
+          <ul>
+            {MADE_FOR.map((m) => (
+              <li key={m.title}>
+                <h3>{m.title}</h3>
+                <p>{m.text}</p>
+                <div className="lp-sample">
+                  <strong>{rs(m.figure)}</strong>
+                  <span>{m.sample}</span>
+                </div>
+              </li>
+            ))}
+          </ul>
+          <p className="lp-fine">Sample figures. Prices come from public market data and may be delayed. Nothing here is financial advice.</p>
         </section>
 
-        <section id="privacy" className="lp-section lp-cream lp-reveal">
-          <div className="lp-wrap lp-split">
+        <section id="privacy" className="lp-privacy">
+          <div className="lp-wrap lp-privacy-in">
+            <h2>Your numbers are nobody else&apos;s business</h2>
             <div>
-              <p className="lp-eyebrow">Your data stays yours</p>
-              <h2 className="lp-h2 lp-display">Private by design.</h2>
-              <p className="lp-lead">Your records are tied to your account alone, and you stay in control of them.</p>
+              <p>Every request is checked against your account, and you can add a code from your phone at sign-in and a PIN on each device.</p>
+              <p>AI is off until you switch it on. Download everything you have recorded whenever you like, or delete your account and all of it in one step.</p>
+              <Link href="/privacy">Read the privacy policy</Link>
             </div>
-            <ul className="lp-points">
-              <li>
-                <ShieldCheck size={20} /> Secure login with email confirmation and password reset
-              </li>
-              <li>
-                <ShieldCheck size={20} /> No one else can see your numbers. Every request is checked against your account
-              </li>
-              <li>
-                <Download size={20} /> Download your transactions as a spreadsheet, or everything as a file, whenever you want
-              </li>
-              <li>
-                <Check size={20} /> Delete your account and all your data permanently, in one step
-              </li>
-            </ul>
           </div>
         </section>
 
-        <section className="lp-close lp-reveal">
-          <div className="lp-wrap lp-close-in">
-            <div>
-              <h2 className="lp-display">Feel good about knowing more.</h2>
-              <p>Start free and see your whole month in a few minutes.</p>
-            </div>
-            <Link href="/signup" className="lp-btn lp-btn-tomato lp-btn-lg">
-              Create your free account
-            </Link>
-          </div>
+        <section className="lp-wrap lp-close">
+          <h2>How much is left today?</h2>
+          <Link href="/signup" className="lp-btn lp-btn-tomato">Create your free account</Link>
         </section>
       </main>
 

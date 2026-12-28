@@ -197,6 +197,40 @@ const server = http.createServer((req, res) => {
       }
     }
 
+    // Forecast, import, deleting several, repeating suggestions and the year
+    if (path === "/api/forecast" && m === "GET") {
+      const days = Number(url.searchParams.get("days") || 60);
+      const items = [];
+      for (const r of db.recurring) if (r.active) for (let d = r.next_due; d <= day(days); ) { items.push({ id: r.id, date: d, type: r.type, amount: Number(r.amount), note: r.note, frequency: r.frequency }); const x = new Date(d + "T12:00:00Z"); x.setUTCMonth(x.getUTCMonth() + 1); d = iso(x); }
+      items.push({ id: uid(601), date: day(9), type: "income", amount: 180000, note: "Salary", frequency: "monthly" });
+      items.sort((a, b) => a.date.localeCompare(b.date));
+      let bal = 270000;
+      const balance = Array.from({ length: days + 1 }, (_, i) => { const d = day(i); if (i) bal += items.filter((x) => x.date === d).reduce((a, x) => a + (x.type === "income" ? x.amount : -x.amount), 0) - 3100; return { date: d, balance: bal }; });
+      return send(200, { today: day(0), until: day(days), items, income: items.filter((i) => i.type === "income").reduce((a, i) => a + i.amount, 0), bills: items.filter((i) => i.type === "expense").reduce((a, i) => a + i.amount, 0), everydaySpend: 3100, startingCash: 270000, balance, lowest: balance.reduce((a, b) => (b.balance < a.balance ? b : a)) });
+    }
+    if (path === "/api/recurring/suggestions" && m === "GET") return send(200, db.recurring.some((r) => r.note === "Netflix") ? [] : [{ type: "expense", note: "Netflix", amount: 1500, category_id: db.categories[2].id, income_source_id: null, times: 3, last_on: day(-6) }]);
+    if (path === "/api/transactions/import" && m === "POST") {
+      const same = (a, b) => a.occurred_on === b.occurred_on && a.type === b.type && Number(a.amount) === Number(b.amount) && (a.note ?? "").toLowerCase() === (b.note ?? "").toLowerCase();
+      if (body.dry_run) return send(200, { duplicates: body.rows.flatMap((r, i) => (db.transactions.some((t) => same(t, r)) ? [i] : [])) });
+      let added = 0;
+      for (const { label, ...r } of body.rows) {
+        if (db.transactions.some((t) => t.id === r.id)) continue;
+        db.transactions.push({ category_id: r.type === "expense" ? db.categories.find((c) => c.name.toLowerCase() === (label ?? "").toLowerCase())?.id ?? null : null, income_source_id: null, recurring_id: null, ...r });
+        added++;
+      }
+      return send(201, { added, created: 0 });
+    }
+    if (path === "/api/transactions/bulk-delete" && m === "POST") { const n0 = db.transactions.length; db.transactions = db.transactions.filter((t) => !body.ids.includes(t.id)); return send(200, { deleted: n0 - db.transactions.length }); }
+    if (path === "/api/transactions/bulk-category" && m === "POST") { let updated = 0; for (const a of body.assignments) { const t = db.transactions.find((x) => x.id === a.id && x.type === "expense"); if (t) { t.category_id = a.category_id; updated++; } } return send(200, { updated }); }
+    if (path === "/api/reports/yearly" && m === "GET") {
+      const year = url.searchParams.get("year") || day(0).slice(0, 4);
+      const months = Array.from({ length: 12 }, (_, i) => { const k = `${year}-${String(i + 1).padStart(2, "0")}`; const past = k <= thisMonth(); return { month: k, income: past ? 190000 + (i % 4) * 12000 : 0, spent: past ? 90000 + (i % 5) * 21000 : 0 }; });
+      const t = (k) => months.reduce((a, x) => a + x[k], 0);
+      const nets = months.filter((x) => x.income).map((x) => ({ month: x.month, net: x.income - x.spent })).sort((a, b) => b.net - a.net);
+      return send(200, { year, currency: "PKR", partial: year === day(0).slice(0, 4), months, totals: { income: t("income"), spent: t("spent"), net: t("income") - t("spent"), savingsRate: Math.round(((t("income") - t("spent")) / t("income")) * 1000) / 10, averageSpent: Math.round(t("spent") / nets.length), previousIncome: 2100000, previousSpent: 1500000 }, best: nets[0], worst: nets.at(-1),
+        categories: db.categories.map((c, i) => ({ name: c.name, total: Math.round(t("spent") * [0.4, 0.15, 0.25, 0.12, 0.08][i]), share: [40, 15, 25, 12, 8][i], previous: i < 3 ? 200000 : 0 })).sort((a, b) => b.total - a.total), sources: [{ name: "Salary", total: Math.round(t("income") * 0.8), share: 80 }, { name: "Freelance projects", total: Math.round(t("income") * 0.2), share: 20 }] });
+    }
+
     // Receipt scan, category limits and reports
     if (path === "/api/ai/receipt" && m === "POST") {
       if (!db.profile.ai_enabled) return send(403, { error: "Turn on AI features in Settings first" });
@@ -228,6 +262,7 @@ const server = http.createServer((req, res) => {
     // Special reads
     if (m === "GET") {
       if (path === "/api/dashboard") return send(200, dashboard());
+      if (path === "/api/rates") { const at = new Date().toISOString(); return send(200, { gramsPerTola: 11.6638038, gold: { perTola: 412000, perGram: 35323, karat: 24, source: "mock", fetchedAt: at, stale: false }, silver: { perTola: 5200, perGram: 446, source: "mock", fetchedAt: at, stale: false } }); }
       if (path === "/api/net-worth") return send(200, netWorth());
       if (path === "/api/holdings") return send(200, portfolio());
       if (path === "/api/dividends") return send(200, { items: db.dividends, summary: divSummary() });

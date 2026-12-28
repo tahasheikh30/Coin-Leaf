@@ -4,12 +4,12 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "CoinLeaf, personal finance",
     short_name: "CoinLeaf",
-    description: "Track income, spending, budgets and stocks in one calm place.",
+    description: "Track income, spending, budgets and stocks in rupees.",
     start_url: "/dashboard",
     scope: "/",
     display: "standalone",
-    background_color: "#edf1e9",
-    theme_color: "#203e32",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },

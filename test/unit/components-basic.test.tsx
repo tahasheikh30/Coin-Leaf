@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import Bell from "@/components/Bell";
-import DayStrip from "@/components/DayStrip";
+import MonthCoin from "@/components/MonthCoin";
 import ExternalLink from "@/components/ExternalLink";
 import Logo from "@/components/Logo";
 import Meter from "@/components/Meter";
@@ -23,8 +23,7 @@ describe("Meter", () => {
 });
 
 describe("Logo", () => {
-  it("shows the wordmark", () => { render(<Logo />); expect(screen.getByText("coinleaf.")).toBeInTheDocument(); });
-  it("takes a tone", () => { const { container } = render(<Logo tone="dark" />); expect(container.firstChild).toHaveClass("logo-dark"); });
+  it("shows the wordmark", () => { render(<Logo />); expect(screen.getByText("CoinLeaf")).toBeInTheDocument(); });
 });
 
 describe("ExternalLink", () => {
@@ -53,34 +52,33 @@ describe("Tabs", () => {
   });
 });
 
-describe("DayStrip", () => {
-  it("draws a bar per spent day, dots for quiet and future days", () => {
-    const { container } = render(<DayStrip daysInMonth={10} today={5} spendByDay={[100, 0, 300, 0, 50, 0, 0, 0, 0, 0]} plan={200} />);
-    expect(container.querySelectorAll("rect")).toHaveLength(3);
-    expect(container.querySelectorAll(".ds-future")).toHaveLength(5);
-    expect(container.querySelectorAll(".ds-none")).toHaveLength(2);
+describe("MonthCoin", () => {
+  const april = new Date(2026, 3, 10, 12);
+  const show = (spend: number[], plan: number | null, today = 5) => render(<MonthCoin date={april} today={today} spendByDay={spend} plan={plan} />).container;
+  it("grows a leaf a day and tells apart spent, over, quiet and still to come", () => {
+    const c = show([100, 0, 300, 0, 50], 200);
+    expect([".coin-day", ".coin-ok", ".coin-over", ".coin-quiet", ".coin-later"].map((q) => c.querySelectorAll(q).length)).toEqual([30, 2, 1, 2, 25]);
   });
-  it("marks days above the plan", () => {
-    const { container } = render(<DayStrip daysInMonth={4} today={4} spendByDay={[100, 300, 50, 0]} plan={200} />);
-    expect(container.querySelectorAll(".ds-over")).toHaveLength(1);
-    expect(container.querySelectorAll(".ds-ok")).toHaveLength(2);
+  it("describes the month and the plan in words", () => {
+    show([100, 0, 300], 200);
+    expect(screen.getByRole("img")).toHaveAccessibleName(/April so far\. 1 of 5 days went over the plan of .*200 a day/);
   });
-  it("draws the plan line and mentions it", () => {
-    const { container } = render(<DayStrip daysInMonth={4} today={2} spendByDay={[10, 10]} plan={500} />);
-    expect(container.querySelector(".ds-plan")).toBeInTheDocument();
-    expect(screen.getByRole("img")).toHaveAccessibleName(/500 rupees a day/);
-  });
-  it("has no plan line without a plan", () => {
-    const { container } = render(<DayStrip daysInMonth={4} today={2} spendByDay={[10, 10]} plan={null} />);
-    expect(container.querySelector(".ds-plan")).toBeNull();
+  it("has no ring without a plan", () => {
+    const c = show([10], null);
+    expect(c.querySelector(".coin-plan")).toBeNull();
     expect(screen.getByRole("img").getAttribute("aria-label")).not.toMatch(/plan/);
   });
-  it("labels the first day and the last", () => {
-    render(<DayStrip daysInMonth={30} today={3} spendByDay={[]} plan={null} />);
-    expect(screen.getByText("1")).toBeInTheDocument();
-    expect(screen.getByText("30")).toBeInTheDocument();
+  it("puts the day pointed at in the middle, and today again afterwards", () => {
+    const c = show([100, 0, 300, 0, 50], 200);
+    expect(c).toHaveTextContent(/50spent today/);
+    fireEvent.pointerDown(c.querySelectorAll(".coin-day")[2]);
+    expect(c).toHaveTextContent(/300April 3/);
+    fireEvent.pointerDown(c.querySelectorAll(".coin-day")[20]);
+    expect(c).toHaveTextContent(/300April 3/);
+    fireEvent.pointerLeave(screen.getByRole("img"));
+    expect(c).toHaveTextContent(/spent today/);
   });
-  it("copes with a month that has no spending at all", () => { expect(() => render(<DayStrip daysInMonth={28} today={28} spendByDay={[]} plan={null} />)).not.toThrow(); });
+  it("copes with a month that has no spending at all", () => expect(show([], null)).toHaveTextContent("Nothingspent today"));
 });
 
 describe("Sheet", () => {

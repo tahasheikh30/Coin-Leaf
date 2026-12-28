@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-import { clearApiCache } from "@/lib/api";
+import { endSession } from "@/lib/session";
 import SpaceSwitcher from "@/components/SpaceSwitcher";
 import Bell from "@/components/Bell";
 import Logo from "@/components/Logo";
-import { Bell as BellIcon, ChartNoAxesCombined, Coins, Home, Target, Landmark, LayoutList, LogOut, PieChart, Repeat, Settings, Sparkles, Tags, Users, Wallet, Receipt, TrendingDown, HandCoins, Split, FileBarChart } from "lucide-react";
+import { CommandButton } from "@/components/CommandPalette";
+import { CalendarClock, Bell as BellIcon, ChartNoAxesCombined, Coins, Home, Target, Landmark, LayoutList, LogOut, PieChart, Repeat, Settings, Sparkles, Tags, Users, Wallet, Receipt, TrendingDown, HandCoins, Split, FileBarChart } from "lucide-react";
 
 // The full navigation, grouped by what you are doing rather than listed alphabetically.
 const GROUPS = [
@@ -17,6 +17,7 @@ const GROUPS = [
       { href: "/dashboard", label: "Dashboard", Icon: Home },
       { href: "/transactions", label: "Transactions", Icon: LayoutList },
       { href: "/recurring", label: "Recurring", Icon: Repeat },
+      { href: "/upcoming", label: "Upcoming", Icon: CalendarClock },
       { href: "/budget", label: "Budget", Icon: PieChart },
       { href: "/reports", label: "Reports", Icon: FileBarChart },
     ],
@@ -56,15 +57,14 @@ const TABS = [
   { href: "/more", label: "More", icon: "M5 12h.01M12 12h.01M19 12h.01" },
 ];
 
-const MORE_PAGES = ["/more", "/reports", "/goals", "/debts", "/zakat", "/income", "/categories", "/recurring", "/settings", "/stocks", "/freelancer", "/household", "/shared", "/ask", "/notifications"];
+const MORE_PAGES = ["/more", "/upcoming", "/import", "/rates", "/reports", "/goals", "/debts", "/zakat", "/income", "/categories", "/recurring", "/settings", "/stocks", "/freelancer", "/household", "/shared", "/ask", "/notifications"];
 
 export default function Sidebar({ email }: { email: string }) {
   const pathname = usePathname();
   const router = useRouter();
 
   async function signOut() {
-    clearApiCache();
-    await createClient().auth.signOut();
+    await endSession();
     router.push("/login");
     router.refresh();
   }
@@ -73,9 +73,9 @@ export default function Sidebar({ email }: { email: string }) {
     <>
       <aside className="sidebar">
         <Link href="/dashboard" className="brand" aria-label="CoinLeaf, dashboard">
-          <Logo tone="dark" />
+          <Logo />
         </Link>
-        <SpaceSwitcher className="on-dark" />
+        <SpaceSwitcher />
         <nav className="side-nav" aria-label="Main">
           {GROUPS.map((g) => (
             <div key={g.title} className="side-group">
@@ -99,14 +99,15 @@ export default function Sidebar({ email }: { email: string }) {
 
       <header className="topbar">
         <Link href="/dashboard" className="brand" aria-label="CoinLeaf, dashboard">
-          <Logo tone="dark" />
+          <Logo />
         </Link>
         <div className="topbar-right">
-          <Bell className="on-dark" />
+          <CommandButton compact />
+          <Bell />
         </div>
       </header>
       <div className="space-bar">
-        <SpaceSwitcher className="on-dark" />
+        <SpaceSwitcher />
       </div>
 
       <nav className="tabbar" aria-label="Main">

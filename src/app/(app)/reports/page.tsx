@@ -3,6 +3,8 @@
 import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import Meter from "@/components/Meter";
+import Tabs from "@/components/Tabs";
+import YearReport from "@/components/YearReport";
 import { SettingRow, Switch } from "@/components/settings/controls";
 import { useToast } from "@/components/Toast";
 import { api, downloadFile } from "@/lib/api";
@@ -28,6 +30,19 @@ function Change({ pct, goodWhen }: { pct: number | null; goodWhen: "down" | "up"
 }
 
 export default function ReportsPage() {
+  const [view, setView] = useState<"month" | "year">("month");
+  return (
+    <>
+      <div className="page-head">
+        <h1>Reports</h1>
+        <Tabs tabs={[{ id: "month", label: "Month" }, { id: "year", label: "Year" }]} value={view} onChange={setView} label="Report period" />
+      </div>
+      {view === "month" ? <MonthReport /> : <YearReport />}
+    </>
+  );
+}
+
+function MonthReport() {
   const toast = useToast();
   const thisMonth = monthKey(new Date());
   const [month, setMonth] = useState(thisMonth);
@@ -81,10 +96,6 @@ export default function ReportsPage() {
 
   return (
     <>
-      <div className="page-head">
-        <h1>Reports</h1>
-      </div>
-
       <div className="report-toolbar">
         <div className="report-nav">
           <button type="button" className="report-step" onClick={() => setMonth(shift(month, -1))} aria-label="Previous month">

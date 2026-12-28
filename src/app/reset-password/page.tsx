@@ -3,6 +3,7 @@
 import Logo from "@/components/Logo";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { endOtherSessions } from "@/lib/session";
 import { createClient } from "@/lib/supabase/client";
 
 export default function ResetPasswordPage() {
@@ -22,6 +23,8 @@ export default function ResetPasswordPage() {
       setLoading(false);
       return;
     }
+    // A reset often means someone else had the old password: end every other login. A failure here must not block the person.
+    await endOtherSessions().catch(() => false);
     router.push("/dashboard");
     router.refresh();
   }

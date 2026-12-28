@@ -111,6 +111,7 @@ test.describe("transaction search, tags and photos", () => {
 
   test("filters by amount across all time and clears", async ({ page }) => {
     await page.goto("/transactions");
+    await page.getByText("More filters").click();
     await page.getByLabel("Period").selectOption("all");
     await page.getByLabel("Smallest amount").fill("100000");
     await expect(page.getByText(/\d+ match(es)?/)).toBeVisible();

@@ -291,3 +291,33 @@ export type MonthlyReport = {
 // Today's international gold and silver prices in rupees (GET /rates).
 export type MetalRate = { perTola: number; perGram: number; source: string; fetchedAt: string; stale: boolean };
 export type Rates = { gramsPerTola: number; gold: (MetalRate & { karat: number }) | null; silver: MetalRate | null };
+
+export type UpcomingItem = { id: string; date: string; type: "income" | "expense"; amount: number; note: string | null; frequency: RecurringItem["frequency"] };
+
+export type Forecast = {
+  today: string;
+  until: string;
+  items: UpcomingItem[];
+  income: number;
+  bills: number;
+  // The usual amount spent per day on things that do not repeat. Null until there is enough history.
+  everydaySpend: number | null;
+  // Null when no cash is recorded in Net worth, and always in a household.
+  startingCash: number | null;
+  balance: { date: string; balance: number }[];
+  lowest: { date: string; balance: number } | null;
+};
+
+export type RepeatSuggestion = { type: "income" | "expense"; note: string; amount: number; category_id: string | null; income_source_id: string | null; times: number; last_on: string };
+
+export type YearlyReport = {
+  year: string;
+  currency: string;
+  partial: boolean;
+  months: { month: string; income: number; spent: number }[];
+  totals: { income: number; spent: number; net: number; savingsRate: number | null; averageSpent: number; previousIncome: number; previousSpent: number };
+  best: { month: string; net: number } | null;
+  worst: { month: string; net: number } | null;
+  categories: { name: string; total: number; share: number; previous: number }[];
+  sources: { name: string; total: number; share: number }[];
+};

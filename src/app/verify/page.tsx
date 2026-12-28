@@ -4,6 +4,7 @@ import Logo from "@/components/Logo";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { cleanCode, safeNext } from "@/lib/mfa";
+import { endSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/client";
 
 // The second step of signing in: the 6 digit code from the person's authenticator app.
@@ -46,7 +47,7 @@ export default function VerifyPage() {
   }
 
   async function cancel() {
-    await createClient().auth.signOut();
+    await endSession();
     router.push("/login");
     router.refresh();
   }

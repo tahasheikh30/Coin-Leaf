@@ -84,7 +84,8 @@ describe("SpaceProvider", () => {
 });
 
 describe("SpaceBoundary", () => {
-  const Counter = () => { const r = vi.hoisted(() => ({ n: 0 })); return <i data-testid="mounted">{++r.n}</i>; };
+  let mounts = 0;
+  const Counter = () => <i data-testid="mounted">{++mounts}</i>;
   it("renders nothing until the space has loaded", async () => {
     let finish!: (v: unknown) => void;
     h.impl = () => new Promise((r) => (finish = r));
