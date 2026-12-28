@@ -7,3 +7,6 @@ tsconfig.tsbuildinfo
 /coverage
 /test-results
 /playwright-report
+
+# AWS Amplify build output
+/.amplify/
