@@ -308,7 +308,7 @@ describe("Dashboard page", () => {
   it("mentions the daily plan line", async () => {
     useDash(dash());
     renderApp(<DashboardPage />);
-    expect(await screen.findByText(/dashed ring is/)).toBeInTheDocument();
+    expect(await screen.findByText(/Dashed line is/)).toBeInTheDocument();
   });
   it("lists the stats, with optional savings and tax", async () => {
     useDash(dash({ movedToSavings: 4000, taxSetAside: 3000 }));
@@ -332,7 +332,8 @@ describe("Dashboard page", () => {
     useDash(dash());
     renderApp(<DashboardPage />);
     expect(await screen.findByTestId("monthly-chart")).toHaveTextContent("1 months");
-    await waitFor(() => expect(document.querySelector(".chart-box-pie")?.firstElementChild).not.toBeNull());
+    expect(await screen.findByTestId("category-chart")).toHaveTextContent(/^[1-9]\d* categor/);
+    expect(document.querySelector(".daystrip")).not.toBeNull();
     expect(screen.getByText("Lunch")).toBeInTheDocument();
     expect(screen.getAllByText("Income").length).toBeGreaterThan(0);
     expect(screen.getByText("Salary")).toBeInTheDocument();

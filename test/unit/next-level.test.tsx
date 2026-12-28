@@ -13,7 +13,7 @@ import CommandPalette, { CommandButton } from "@/components/CommandPalette";
 import { ADD_EVENT } from "@/lib/nav";
 import ComingUp from "@/components/ComingUp";
 import YearReport from "@/components/YearReport";
-import Breakdown from "@/components/Breakdown";
+import Breakdown, { topRows } from "@/components/Breakdown";
 import ImportPage from "@/app/(app)/import/page";
 import UpcomingPage from "@/app/(app)/upcoming/page";
 import TransactionsPage from "@/app/(app)/transactions/page";
@@ -221,7 +221,7 @@ describe("year report", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("bad");
   });
   it("folds the smallest categories together", () => {
-    render(<Breakdown data={Array.from({ length: 9 }, (_, i) => ({ name: `C${i}`, color: "#111", value: 9 - i }))} />);
+    render(<Breakdown rows={topRows(Array.from({ length: 9 }, (_, i) => ({ name: `C${i}`, color: "#111", value: 9 - i })))} />);
     expect(screen.getAllByRole("listitem")).toHaveLength(7);
     expect(screen.getByText("3 smaller ones")).toBeInTheDocument();
   });

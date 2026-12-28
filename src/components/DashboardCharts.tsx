@@ -2,7 +2,7 @@
 
 // Kept in its own file so the charting library (the biggest download in the app) loads only when
 // the dashboard needs it, and never for the other pages.
-import { Area, AreaChart, Bar, BarChart, Line, LineChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, Line, LineChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { compact, money } from "@/lib/format";
 
 export function MonthlyChart({ data }: { data: { month: string; Income: number; Spent: number }[] }) {
@@ -17,6 +17,22 @@ export function MonthlyChart({ data }: { data: { month: string; Income: number; 
         <Bar isAnimationActive={false} dataKey="Income" fill="var(--chart-in)" radius={[3, 3, 0, 0]} />
         <Bar isAnimationActive={false} dataKey="Spent" fill="var(--chart-out)" radius={[3, 3, 0, 0]} />
       </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+// A donut of the categories. The list next to it is its legend, with the amounts.
+export function CategoryChart({ data }: { data: { name: string; color: string; value: number }[] }) {
+  return (
+    <ResponsiveContainer>
+      <PieChart>
+        <Pie isAnimationActive={false} data={data} dataKey="value" nameKey="name" innerRadius="58%" outerRadius="98%" paddingAngle={data.length > 1 ? 2 : 0} stroke="none">
+          {data.map((c) => (
+            <Cell key={c.name} fill={c.color} />
+          ))}
+        </Pie>
+        <Tooltip formatter={(v) => money(Number(v))} />
+      </PieChart>
     </ResponsiveContainer>
   );
 }

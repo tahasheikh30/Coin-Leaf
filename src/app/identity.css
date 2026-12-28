@@ -75,7 +75,6 @@ input, select, textarea { border-radius: var(--r-control); }
 .toast { border-radius: 11px; }
 .meter { border-radius: 2px; }
 .meter rect { rx: 0; }
-.bd-bar { border-radius: 4px; height: 26px; }
 
 /* ---- Shell: a pale rail flush with the edge and a white page beside it ---- */
 .shell { grid-template-columns: 252px minmax(0, 1fr); padding: 0; gap: 0; background: var(--paper); }
@@ -121,9 +120,24 @@ input, select, textarea { border-radius: var(--r-control); }
 .btn.hero-btn:hover { background: var(--forest-2); }
 .skeleton-hero { border-radius: 18px; }
 
-.hero-month .hero-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); align-items: center; gap: 32px; }
-.hero-coin { margin: -14px -8px -8px 0; }
-.hero-coin figcaption { margin: 2px auto 0; max-width: 34ch; text-align: center; font-size: 0.92rem; color: var(--plate-text); }
+/* ---- The days of the month ---- */
+.hero-strip { margin-top: 28px; }
+.daystrip { display: block; width: 100%; height: clamp(120px, 15vw, 170px); }
+.ds-ok, .lg-ok { fill: var(--bottle); background: var(--bottle); }
+.ds-over, .lg-over { fill: var(--tomato); background: var(--tomato); }
+.ds-dot { fill: none; stroke: var(--leaf); stroke-width: 5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ds-future { stroke-opacity: 0.4; }
+.ds-plan, .ds-base { vector-effect: non-scaling-stroke; }
+.ds-plan { stroke: var(--ink); stroke-opacity: 0.55; stroke-width: 1.5; stroke-dasharray: 3 5; }
+.ds-base { stroke: var(--plate-line); stroke-width: 1; }
+.ds-labels { display: flex; margin-top: 6px; color: var(--plate-text); font-size: 0.88rem; line-height: 1.3; }
+.ds-labels span { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; }
+.hero-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0 0; color: var(--plate-text); font-size: 0.95rem; }
+.lg { width: 11px; height: 11px; border-radius: 3px; }
+
+/* ---- Where the month went ---- */
+.where { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: center; gap: 28px; }
+.chart-box-pie { height: 200px; }
 
 /* ---- The coin ---- */
 .coin { display: block; width: 100%; height: auto; touch-action: manipulation; overflow: visible; }
@@ -228,7 +242,7 @@ input, select, textarea { border-radius: var(--r-control); }
   .main { padding: 8px 22px 40px; }
   .appbar { padding: 16px 22px 12px; }
   .site-footer.slim { margin-left: 212px; padding: 18px 22px; }
-  .hero-month .hero-top { grid-template-columns: minmax(0, 1fr) minmax(240px, 300px); }
+  .where { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 
 @media (max-width: 767px) {
@@ -251,8 +265,7 @@ input, select, textarea { border-radius: var(--r-control); }
   .fab { right: 16px; bottom: calc(74px + env(safe-area-inset-bottom)); }
   .bulk-bar { bottom: calc(68px + env(safe-area-inset-bottom)); }
   .hero-plate { margin: 0 -16px 26px; border-radius: 0; padding: 24px 16px; background-position: right -210px center; background-size: 400px; }
-  .hero-month .hero-top { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .hero-coin { margin: 0 auto; width: min(360px, 100%); }
+  .where { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .hero-figure { font-size: clamp(2.9rem, 14.5vw, 4rem); }
   .table-stack:not(.tx-table) tr { padding: 14px 0; }
   .table-stack:not(.tx-table) td { padding: 3px 0; }
