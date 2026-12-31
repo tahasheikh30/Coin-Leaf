@@ -173,11 +173,52 @@ describe("upcoming", () => {
     await userEvent.click(screen.getByRole("tab", { name: "90 days" }));
     await waitFor(() => expect(api.calls.some((c) => c.path === "/forecast?days=90")).toBe(true));
   });
-  it("asks for cash when there is none, and copes with nothing due", async () => {
-    use({ "/forecast": { ...FC, items: [], startingCash: null, balance: [], lowest: null } });
+  it("leads with the bills that are due, and the cash outlook comes after the list", async () => {
+    use({ "/forecast": FC });
+    renderApp(<UpcomingPage />);
+    const bills = await screen.findByText(/Bills due in the next 60 days/);
+    const month = screen.getByRole("heading", { name: "January 2027" });
+    const outlook = screen.getByRole("heading", { name: "Cash outlook" });
+    expect(bills.compareDocumentPosition(month) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(month.compareDocumentPosition(outlook) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByText(/5,000 is coming in/)).toBeInTheDocument();
+  });
+  it("shows how the cash figure is worked out", async () => {
+    use({ "/forecast": FC });
+    renderApp(<UpcomingPage />);
+    const how = await screen.findByText(/How this is worked out/);
+    expect(how).toHaveTextContent(/500 in cash today/);
+    expect(how).toHaveTextContent(/usual .*100 a day on everything that does not repeat/);
+    expect(how).toHaveTextContent(/6,000 over 60 days/);
+    expect(how).toHaveTextContent(/plus the income and minus the bills listed above/);
+  });
+  it("says when everyday spending is not counted yet", async () => {
+    use({ "/forecast": { ...FC, everydaySpend: null } });
+    renderApp(<UpcomingPage />);
+    expect(await screen.findByText(/Everyday spending is not counted yet/)).toBeInTheDocument();
+    expect(screen.queryByText(/on everything that does not repeat/)).not.toBeInTheDocument();
+  });
+  it("points out when no repeating income is counted", async () => {
+    use({ "/forecast": { ...FC, items: [FC.items[0]], income: 0 } });
+    renderApp(<UpcomingPage />);
+    expect(await screen.findByText(/No repeating income is due/)).toBeInTheDocument();
+    expect(screen.getByText(/No repeating income is counted/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Add your salary as a repeating item/ })).toBeInTheDocument();
+  });
+  it("asks for cash when there is none", async () => {
+    use({ "/forecast": { ...FC, startingCash: null, balance: [], lowest: null } });
     renderApp(<UpcomingPage />);
     expect(await screen.findByRole("link", { name: /Add your cash/ })).toBeInTheDocument();
-    expect(screen.getByText(/Nothing repeating is due/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "January 2027" })).toBeInTheDocument();
+  });
+  it("shows no cash figure when nothing repeating is due, and asks for the real inputs", async () => {
+    use({ "/forecast": { ...FC, items: [], income: 0, bills: 0 } });
+    renderApp(<UpcomingPage />);
+    expect(await screen.findByText(/Nothing repeating is due in the next 60 days/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Add rent, salary or a subscription/ })).toBeInTheDocument();
+    expect(screen.queryByText("You could run short by")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Cash outlook" })).not.toBeInTheDocument();
+    expect(screen.queryByText("2 points")).not.toBeInTheDocument();
   });
   it("shows a failure", async () => {
     use({ "/forecast": new Error("nope") });

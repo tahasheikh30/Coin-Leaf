@@ -33,6 +33,7 @@ export default function UpcomingPage() {
   const { data, error } = useData<Forecast>(`/forecast?days=${range}`);
 
   const short = !!data?.lowest && data.lowest.balance < 0;
+  const days = Number(range);
 
   return (
     <>
@@ -45,79 +46,87 @@ export default function UpcomingPage() {
 
       {data && (
         <>
-          <section className="hero-plate" aria-label="Forecast">
-            {data.startingCash !== null && data.lowest ? (
-              <>
-                <p className="hero-kicker">{short ? "You could run short by" : "Lowest your cash is likely to go"}</p>
-                <p className={`hero-figure hero-figure-sm ${short ? "over" : ""}`}>{money(Math.abs(data.lowest.balance))}</p>
-                <p className="hero-line">
-                  Around {shortDate(data.lowest.date)}, starting from {money(data.startingCash)} in cash today.
-                  {data.everydaySpend !== null ? ` This counts your usual ${money(data.everydaySpend)} a day on top of the bills below.` : " Everyday spending is not counted yet, because there are not two weeks of it to go by."}
-                </p>
-              </>
-            ) : (
-              <>
-                <p className="hero-kicker">Bills in the next {range} days</p>
+          {data.items.length === 0 ? (
+            // Without any repeating bills or income there is nothing to forecast, and a cash figure built only
+            // from past spending would mislead, so ask for the real inputs instead.
+            <section className="hero-plate" aria-label="Nothing due">
+              <p className="hero-kicker">Nothing repeating is due in the next {range} days</p>
+              <p className="hero-line">
+                Add rent, salary and subscriptions as repeating items, and this page will list what is due and show whether your cash will last.
+              </p>
+              <p className="hero-line">
+                <Link href="/recurring">Add rent, salary or a subscription</Link>
+              </p>
+            </section>
+          ) : (
+            <>
+              <section className="hero-plate" aria-label="Bills and income due">
+                <p className="hero-kicker">Bills due in the next {range} days</p>
                 <p className="hero-figure hero-figure-sm">{money(data.bills)}</p>
                 <p className="hero-line">
-                  {isHousehold ? (
-                    "A household has no cash balance of its own, so this shows what is due and when."
-                  ) : (
-                    <>
-                      <Link href="/net-worth">Add your cash in Net worth</Link> to see whether it will last.
-                    </>
-                  )}
+                  {data.income > 0 ? `${money(data.income)} is coming in over the same period.` : "No repeating income is due in this period."}
                 </p>
-              </>
-            )}
-            <dl className="hero-stats">
-              <div>
-                <dt>Coming in</dt>
-                <dd>{money(data.income)}</dd>
-              </div>
-              <div>
-                <dt>Bills</dt>
-                <dd>{money(data.bills)}</dd>
-              </div>
-            </dl>
-          </section>
-
-          {data.balance.length > 0 && (
-            <section className="sec">
-              <h2 className="sec-title">Cash, day by day</h2>
-              <div className="chart-box">
-                <BalanceChart data={data.balance.map((b) => ({ label: shortDate(b.date), value: b.balance }))} name="Cash" />
-              </div>
-              <p className="muted fs-sm">An estimate from your repeating items and your cash in Net worth. Savings goals are left out.</p>
-            </section>
-          )}
-
-          {data.items.length === 0 ? (
-            <p className="empty">
-              Nothing repeating is due in this period. <Link href="/recurring" className="link">Add rent, salary or a subscription</Link>
-            </p>
-          ) : (
-            byMonth(data.items).map(([month, items]) => (
-              <section className="sec" key={month}>
-                <h2 className="sec-title">{monthTitle(items[0].date)}</h2>
-                <ul className="ledger">
-                  {items.map((i) => (
-                    <li key={`${i.id}-${i.date}`}>
-                      <span className="ledger-main">
-                        {i.note || (i.type === "income" ? "Income" : "Bill")}
-                        <span className="ledger-sub">
-                          {weekday(i.date)}, {shortDate(i.date)}. {FREQUENCY_LABEL[i.frequency]}
-                        </span>
-                      </span>
-                      <span className={`ledger-amt ${i.type === "income" ? "pos" : ""}`}>
-                        {i.type === "income" ? "+" : "-"}
-                        {money(i.amount)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
               </section>
-            ))
+
+              {byMonth(data.items).map(([month, items]) => (
+                <section className="sec" key={month}>
+                  <h2 className="sec-title">{monthTitle(items[0].date)}</h2>
+                  <ul className="ledger">
+                    {items.map((i) => (
+                      <li key={`${i.id}-${i.date}`}>
+                        <span className="ledger-main">
+                          {i.note || (i.type === "income" ? "Income" : "Bill")}
+                          <span className="ledger-sub">
+                            {weekday(i.date)}, {shortDate(i.date)}. {FREQUENCY_LABEL[i.frequency]}
+                          </span>
+                        </span>
+                        <span className={`ledger-amt ${i.type === "income" ? "pos" : ""}`}>
+                          {i.type === "income" ? "+" : "-"}
+                          {money(i.amount)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+
+              <section className="sec" aria-label="Cash outlook">
+                <h2 className="sec-title">Cash outlook</h2>
+                {data.startingCash !== null && data.lowest ? (
+                  <>
+                    <p className="outlook-kicker">{short ? "You could run short by" : "Lowest your cash is likely to go"}</p>
+                    <p className={`outlook-figure ${short ? "over" : ""}`}>{money(Math.abs(data.lowest.balance))}</p>
+                    <p className="muted">Around {shortDate(data.lowest.date)}.</p>
+                    <p className="muted fs-sm">
+                      How this is worked out: {money(data.startingCash)} in cash today
+                      {data.everydaySpend !== null ? `, minus your usual ${money(data.everydaySpend)} a day on everything that does not repeat (${money(data.everydaySpend * days)} over ${days} days)` : ""}
+                      , plus the income and minus the bills listed above. Savings goals are left out.
+                      {data.everydaySpend === null && " Everyday spending is not counted yet, because there are not two weeks of it to go by."}
+                    </p>
+                    {data.income === 0 && (
+                      <p className="muted fs-sm">
+                        No repeating income is counted, so no pay is added. <Link href="/recurring" className="link">Add your salary as a repeating item</Link> to include it.
+                      </p>
+                    )}
+                    {data.balance.length > 0 && (
+                      <div className="chart-box">
+                        <BalanceChart data={data.balance.map((b) => ({ label: shortDate(b.date), value: b.balance }))} name="Cash" />
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <p className="muted">
+                    {isHousehold ? (
+                      "A household has no cash balance of its own, so this page shows what is due and when."
+                    ) : (
+                      <>
+                        <Link href="/net-worth" className="link">Add your cash in Net worth</Link> to see whether it will last.
+                      </>
+                    )}
+                  </p>
+                )}
+              </section>
+            </>
           )}
         </>
       )}
