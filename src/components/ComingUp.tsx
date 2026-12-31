@@ -14,7 +14,7 @@ export default function ComingUp() {
       <div className="sec-head">
         <h2 className="sec-title">Coming up</h2>
         <Link href="/upcoming" className="sec-link">
-          Next 60 days
+          See all
         </Link>
       </div>
       {items.length === 0 ? (
