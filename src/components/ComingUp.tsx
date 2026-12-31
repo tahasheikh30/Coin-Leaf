@@ -18,7 +18,7 @@ export default function ComingUp() {
         </Link>
       </div>
       {items.length === 0 ? (
-        <p className="empty">
+        <p className="empty empty-wide">
           Nothing due in the next 30 days. <Link href="/recurring" className="link">Add a bill that repeats</Link>
         </p>
       ) : (
