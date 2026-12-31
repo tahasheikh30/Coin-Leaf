@@ -29,7 +29,7 @@ function byMonth(items: UpcomingItem[]) {
 
 export default function UpcomingPage() {
   const { isHousehold } = useSpace();
-  const [range, setRange] = useState<Range>("60");
+  const [range, setRange] = useState<Range>("30");
   const { data, error } = useData<Forecast>(`/forecast?days=${range}`);
 
   const short = !!data?.lowest && data.lowest.balance < 0;
