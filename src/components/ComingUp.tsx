@@ -14,11 +14,11 @@ export default function ComingUp() {
       <div className="sec-head">
         <h2 className="sec-title">Coming up</h2>
         <Link href="/upcoming" className="sec-link">
-          Next 60 days
+          See all
         </Link>
       </div>
       {items.length === 0 ? (
-        <p className="empty">
+        <p className="empty empty-wide">
           Nothing due in the next 30 days. <Link href="/recurring" className="link">Add a bill that repeats</Link>
         </p>
       ) : (

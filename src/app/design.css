@@ -59,6 +59,9 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--tomato); outlin
 .sec-link:hover { color: var(--tomato-dark); }
 .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 44px; margin-top: 8px; }
 .empty { color: var(--muted); margin: 8px 0 0; max-width: 34ch; }
+/* For a one line empty state with a link; the link itself is never split across lines. */
+.empty-wide { max-width: none; }
+.empty-wide .link { white-space: nowrap; }
 .ledger { list-style: none; margin: 0; padding: 0; }
 .ledger li { display: flex; justify-content: space-between; gap: 16px; }
 .ledger li:last-child { border-bottom: 0; }
