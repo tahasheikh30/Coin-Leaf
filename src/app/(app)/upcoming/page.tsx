@@ -27,6 +27,24 @@ function byMonth(items: UpcomingItem[]) {
   return [...out.entries()];
 }
 
+// The two figures people mean by "what I have now": what this month leaves to spend, and the cash in the bank.
+function WhatYouHave({ leftToSpend, cash }: { leftToSpend: number; cash: number | null }) {
+  return (
+    <dl className="hero-stats" aria-label="What you have now">
+      <div>
+        <dt>{leftToSpend >= 0 ? "Left to spend this month" : "Over this month's income by"}</dt>
+        <dd>{money(Math.abs(leftToSpend))}</dd>
+      </div>
+      {cash !== null && (
+        <div>
+          <dt>Cash in the bank</dt>
+          <dd>{money(cash)}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
 export default function UpcomingPage() {
   const { isHousehold } = useSpace();
   const [range, setRange] = useState<Range>("30");
@@ -57,6 +75,7 @@ export default function UpcomingPage() {
               <p className="hero-line">
                 <Link href="/recurring">Add rent, salary or a subscription</Link>
               </p>
+              <WhatYouHave leftToSpend={data.leftToSpend} cash={data.startingCash} />
             </section>
           ) : (
             <>
@@ -66,6 +85,7 @@ export default function UpcomingPage() {
                 <p className="hero-line">
                   {data.income > 0 ? `${money(data.income)} is coming in over the same period.` : "No repeating income is due in this period."}
                 </p>
+                <WhatYouHave leftToSpend={data.leftToSpend} cash={data.startingCash} />
               </section>
 
               {byMonth(data.items).map(([month, items]) => (
@@ -100,7 +120,7 @@ export default function UpcomingPage() {
                     <p className="muted fs-sm">
                       How this is worked out: {money(data.startingCash)} in cash today
                       {data.everydaySpend !== null ? `, minus your usual ${money(data.everydaySpend)} a day on everything that does not repeat (${money(data.everydaySpend * days)} over ${days} days)` : ""}
-                      , plus the income and minus the bills listed above. Savings goals are left out.
+                      , plus the income and minus the bills listed above. Savings goals are left out. "Left to spend this month" is a separate figure from your income, so it is not added on top.
                       {data.everydaySpend === null && " Everyday spending is not counted yet, because there are not two weeks of it to go by."}
                     </p>
                     {data.income === 0 && (

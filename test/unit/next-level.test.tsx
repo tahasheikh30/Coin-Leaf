@@ -160,7 +160,7 @@ describe("import", () => {
   });
 });
 
-const FC = { today: "2026-12-28", until: "2027-02-26", items: [{ id: "a", date: "2027-01-01", type: "expense", amount: 1000, note: "Rent", frequency: "monthly" }, { id: "b", date: "2027-02-05", type: "income", amount: 5000, note: null, frequency: "monthly" }], income: 5000, bills: 1000, everydaySpend: 100, startingCash: 500, balance: [{ date: "2026-12-28", balance: 500 }, { date: "2027-01-01", balance: -900 }], lowest: { date: "2027-01-01", balance: -900 } };
+const FC = { today: "2026-12-28", until: "2027-02-26", items: [{ id: "a", date: "2027-01-01", type: "expense", amount: 1000, note: "Rent", frequency: "monthly" }, { id: "b", date: "2027-02-05", type: "income", amount: 5000, note: null, frequency: "monthly" }], income: 5000, bills: 1000, everydaySpend: 100, startingCash: 500, balance: [{ date: "2026-12-28", balance: 500 }, { date: "2027-01-01", balance: -900 }], lowest: { date: "2027-01-01", balance: -900 }, leftToSpend: 3800 };
 
 describe("upcoming", () => {
   it("warns before the money runs out and lists what is due by month", async () => {
@@ -172,6 +172,36 @@ describe("upcoming", () => {
     expect(await screen.findByText("2 points")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("tab", { name: "90 days" }));
     await waitFor(() => expect(api.calls.some((c) => c.path === "/forecast?days=90")).toBe(true));
+  });
+  it("shows what is left to spend this month next to the cash in the bank", async () => {
+    use({ "/forecast": FC });
+    renderApp(<UpcomingPage />);
+    const now = await screen.findByLabelText("What you have now");
+    expect(within(now).getByText("Left to spend this month")).toBeInTheDocument();
+    expect(within(now).getByText(/3,800/)).toBeInTheDocument();
+    expect(within(now).getByText("Cash in the bank")).toBeInTheDocument();
+    expect(within(now).getByText(/500/)).toBeInTheDocument();
+  });
+  it("says so when this month is already over its income", async () => {
+    use({ "/forecast": { ...FC, leftToSpend: -250 } });
+    renderApp(<UpcomingPage />);
+    const now = await screen.findByLabelText("What you have now");
+    expect(within(now).getByText("Over this month's income by")).toBeInTheDocument();
+    expect(within(now).getByText(/250/)).toBeInTheDocument();
+    expect(within(now).queryByText(/-/)).not.toBeInTheDocument();
+  });
+  it("still shows what is left to spend when there is no bank cash recorded", async () => {
+    use({ "/forecast": { ...FC, startingCash: null, balance: [], lowest: null } });
+    renderApp(<UpcomingPage />);
+    const now = await screen.findByLabelText("What you have now");
+    expect(within(now).getByText(/3,800/)).toBeInTheDocument();
+    expect(within(now).queryByText("Cash in the bank")).not.toBeInTheDocument();
+  });
+  it("shows it on the empty page too, so the page is useful before any bill is set up", async () => {
+    use({ "/forecast": { ...FC, items: [], income: 0, bills: 0 } });
+    renderApp(<UpcomingPage />);
+    const now = await screen.findByLabelText("What you have now");
+    expect(within(now).getByText("Left to spend this month")).toBeInTheDocument();
   });
   it("opens on 30 days, and the other periods are one tap away", async () => {
     use({ "/forecast": FC });
