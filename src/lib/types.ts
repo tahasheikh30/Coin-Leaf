@@ -306,6 +306,8 @@ export type Forecast = {
   startingCash: number | null;
   balance: { date: string; balance: number }[];
   lowest: { date: string; balance: number } | null;
+  // What this month's income leaves after savings, set asides and spending so far. The dashboard's figure, and not the bank balance.
+  leftToSpend: number;
 };
 
 export type RepeatSuggestion = { type: "income" | "expense"; note: string; amount: number; category_id: string | null; income_source_id: string | null; times: number; last_on: string };
