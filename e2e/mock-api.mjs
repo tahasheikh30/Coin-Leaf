@@ -18,7 +18,7 @@ function seed() {
     ["income", 180000, 0, "Salary", null, 0], ["income", 45000, -1, "Website project", null, 1],
     ["expense", 18500, -1, "Monthly groceries", 0], ["expense", 2400, -2, "Careem to office", 1], ["expense", 12800, -3, "Electricity bill", 2],
     ["expense", 3200, -4, "Lunch with team", 3], ["expense", 6500, -5, "Pharmacy", 4],
-  ].map(([type, amount, d, note, ci, si], i) => ({ id: uid(300 + i), type, amount, occurred_on: day(d), note, category_id: type === "expense" ? cats[ci].id : null, income_source_id: type === "income" ? sources[si].id : null, recurring_id: null }));
+  ].map(([type, amount, d, note, ci, si], i) => ({ id: uid(300 + i), type, amount, occurred_on: day(Math.max(d, 1 - new Date().getDate())), note, category_id: type === "expense" ? cats[ci].id : null, income_source_id: type === "income" ? sources[si].id : null, recurring_id: null }));
   return {
     categories: cats, "income-sources": sources, transactions: tx, "category-budgets": [], notices: [],
     assets: [
@@ -206,7 +206,7 @@ const server = http.createServer((req, res) => {
       items.sort((a, b) => a.date.localeCompare(b.date));
       let bal = 270000;
       const balance = Array.from({ length: days + 1 }, (_, i) => { const d = day(i); if (i) bal += items.filter((x) => x.date === d).reduce((a, x) => a + (x.type === "income" ? x.amount : -x.amount), 0) - 3100; return { date: d, balance: bal }; });
-      return send(200, { today: day(0), until: day(days), items, income: items.filter((i) => i.type === "income").reduce((a, i) => a + i.amount, 0), bills: items.filter((i) => i.type === "expense").reduce((a, i) => a + i.amount, 0), everydaySpend: 3100, startingCash: 270000, balance, lowest: balance.reduce((a, b) => (b.balance < a.balance ? b : a)) });
+      return send(200, { today: day(0), until: day(days), items, income: items.filter((i) => i.type === "income").reduce((a, i) => a + i.amount, 0), bills: items.filter((i) => i.type === "expense").reduce((a, i) => a + i.amount, 0), everydaySpend: 3100, startingCash: 270000, balance, lowest: balance.reduce((a, b) => (b.balance < a.balance ? b : a)), leftToSpend: dashboard().leftToSpend });
     }
     if (path === "/api/recurring/suggestions" && m === "GET") return send(200, db.recurring.some((r) => r.note === "Netflix") ? [] : [{ type: "expense", note: "Netflix", amount: 1500, category_id: db.categories[2].id, income_source_id: null, times: 3, last_on: day(-6) }]);
     if (path === "/api/transactions/import" && m === "POST") {

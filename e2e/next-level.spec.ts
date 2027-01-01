@@ -55,3 +55,13 @@ test("the year report and a suggested repeating payment", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByText("Repeating item added")).toBeVisible();
 });
+
+test("the upcoming page shows what is left to spend beside the cash in the bank", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/upcoming");
+  const now = page.getByLabel("What you have now");
+  await expect(now.getByText("Left to spend this month")).toBeVisible();
+  await expect(now.getByText("Cash in the bank")).toBeVisible();
+  await expect(now).not.toContainText("NaN");
+  expect(errors).toEqual([]);
+});
