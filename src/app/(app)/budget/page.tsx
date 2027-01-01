@@ -66,6 +66,7 @@ export default function BudgetPage() {
             <Stat label="Spending budget" tone={summary.spendable < 0 ? "neg" : ""}>{money(summary.spendable)}</Stat>
             <Stat label="Left after spending" tone={summary.remaining < 0 ? "neg" : "pos"}>{money(summary.remaining)}</Stat>
           </div>
+          {summary.carriedOver ? <p className="muted fs-sm">Includes {money(summary.carriedOver)} carried over from earlier months.</p> : null}
           {summary.movedToSavings ? <p className="muted fs-sm">{summary.movedToSavings > 0 ? `Includes ${money(summary.movedToSavings)} moved to savings this month.` : `Includes ${money(-summary.movedToSavings)} taken back out of savings this month.`}</p> : null}
 
           <div className="card table-wrap">

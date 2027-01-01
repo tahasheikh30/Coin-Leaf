@@ -63,6 +63,9 @@ export default function DashboardPage() {
   const plan = hasIncome && budgetable > 0 ? budgetable / daysInMonth : null;
   const categories = topRows(data.byCategory);
   const left = data.leftToSpend;
+  const carried = data.carriedOver ?? 0;
+  // Money carried over is something to spend even before this month's first income arrives.
+  const hasMoney = hasIncome || carried > 0;
   const perDay = left > 0 ? left / daysLeft : 0;
 
   return (
@@ -74,7 +77,7 @@ export default function DashboardPage() {
 
       <section className="hero-plate hero-month" aria-label="This month">
         <div>
-          {hasIncome ? (
+          {hasMoney ? (
             <>
               <p className="hero-kicker">{left >= 0 ? "Left to spend this month" : "Over this month's income by"}</p>
               <p className={`hero-figure ${left < 0 ? "over" : ""}`}>{money(Math.abs(left))}</p>
@@ -85,6 +88,7 @@ export default function DashboardPage() {
                     ? "Every rupee of this month's income is spoken for."
                     : "Spending is ahead of what came in. Pause the extras until more arrives."}
               </p>
+              {carried > 0 && <p className="hero-line">Includes {money(carried)} carried over from earlier months.</p>}
             </>
           ) : (
             <>
