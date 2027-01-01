@@ -298,6 +298,24 @@ describe("Dashboard page", () => {
     expect(screen.getByText(/2,500/, { selector: ".hero-figure" })).toHaveClass("over");
     expect(screen.getByText(/Spending is ahead/)).toBeInTheDocument();
   });
+  it("on the first of a month, shows the money carried over before any income is recorded", async () => {
+    useDash(dash({ income: 0, setAside: 0, spent: 0, leftToSpend: 80000, carriedOver: 80000 }));
+    renderApp(<DashboardPage />);
+    expect(await screen.findByText("Left to spend this month")).toBeInTheDocument();
+    expect(screen.getByText(/80,000/, { selector: ".hero-figure" })).toBeInTheDocument();
+    expect(screen.getByText(/Includes .*80,000.* carried over from earlier months/)).toBeInTheDocument();
+    expect(screen.queryByText("Spent so far this month")).not.toBeInTheDocument();
+  });
+  it("mentions the carried over part when there is income too, and says nothing when there is none", async () => {
+    useDash(dash({ leftToSpend: 120000, carriedOver: 30000 }));
+    const view = renderApp(<DashboardPage />);
+    expect(await screen.findByText(/Includes .*30,000.* carried over/)).toBeInTheDocument();
+    view.unmount();
+    useDash(dash({ leftToSpend: 120000, carriedOver: 0 }));
+    renderApp(<DashboardPage />);
+    await screen.findByText("Left to spend this month");
+    expect(screen.queryByText(/carried over/)).not.toBeInTheDocument();
+  });
   it("without income shows what was spent and links to add income", async () => {
     useDash(dash({ income: 0, setAside: 0, leftToSpend: 0 }));
     renderApp(<DashboardPage />);

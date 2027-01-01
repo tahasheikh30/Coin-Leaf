@@ -38,6 +38,8 @@ export type BudgetSummary = {
   spendable: number;
   spent: number;
   remaining: number;
+  // Unspent money from earlier months that is already part of remaining.
+  carriedOver?: number;
   movedToSavings?: number;
   borrowed?: number;
   rules: BudgetRuleItem[];
@@ -70,6 +72,8 @@ export type DashboardData = {
   setAside: number;
   taxSetAside?: number;
   leftToSpend: number;
+  // Unspent money from earlier months that is already part of leftToSpend.
+  carriedOver?: number;
   borrowed?: number;
   movedToSavings?: number;
   monthly: { month: string; income: number; spent: number }[];

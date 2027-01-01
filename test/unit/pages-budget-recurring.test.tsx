@@ -21,6 +21,18 @@ const summary = (over: Record<string, unknown> = {}) => ({ base: 200000, usingEx
   rules: [{ id: uid(1), name: "Savings", mode: "percent", value: 20, amount: 40000 }, { id: uid(2), name: "Family", mode: "fixed", value: 20000, amount: 20000 }], ...over });
 
 describe("Budget page", () => {
+  it("says how much of what is left was carried over from earlier months", async () => {
+    use({ [SUMMARY_URL]: summary({ remaining: 120000, carriedOver: 30000 }) });
+    renderApp(<BudgetPage />);
+    expect(await screen.findByText(/Includes .*30,000.* carried over from earlier months/)).toBeInTheDocument();
+    expect(screen.getByText("Left after spending").nextSibling).toHaveTextContent(/120,000/);
+  });
+  it("says nothing about carrying over when nothing was carried", async () => {
+    use({ [SUMMARY_URL]: summary() });
+    renderApp(<BudgetPage />);
+    await screen.findByText("Savings");
+    expect(screen.queryByText(/carried over/)).not.toBeInTheDocument();
+  });
   it("shows the four figures and each rule", async () => {
     use({ [SUMMARY_URL]: summary() });
     renderApp(<BudgetPage />);
